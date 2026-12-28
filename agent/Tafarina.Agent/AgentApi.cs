@@ -43,14 +43,20 @@ public sealed class AgentApi(HttpClient http)
             if (authorities.Count == 0) throw new AgentConfigException($"Aucun certificat dans {caFile}.");
             handler.SslOptions = new SslClientAuthenticationOptions
             {
-                RemoteCertificateValidationCallback = (_, certificate, _, errors) => TrustedBy(authorities, certificate as X509Certificate2, errors),
+                RemoteCertificateValidationCallback = (_, certificate, presented, errors) =>
+                    TrustedBy(authorities, certificate as X509Certificate2, errors, presented?.ChainElements.Select(e => e.Certificate)),
             };
         }
         return new HttpClient(handler) { BaseAddress = config.Server, Timeout = TimeSpan.FromSeconds(60) };
     }
 
-    /// <summary>Valide par le système, sinon par la seule autorité fournie ; jamais un nom qui ne correspond pas.</summary>
-    internal static bool TrustedBy(X509Certificate2Collection authorities, X509Certificate2? certificate, SslPolicyErrors errors)
+    /// <summary>
+    /// Valide par le système, sinon par la seule autorité fournie ; jamais un nom qui ne correspond pas.
+    /// Les certificats que le serveur présente avec le sien (autorités intermédiaires) servent à relier
+    /// le sien à l'autorité fournie ; ils ne donnent aucune confiance par eux-mêmes.
+    /// </summary>
+    internal static bool TrustedBy(X509Certificate2Collection authorities, X509Certificate2? certificate, SslPolicyErrors errors,
+        IEnumerable<X509Certificate2>? presented = null)
     {
         if (errors == SslPolicyErrors.None) return true;
         if (certificate is null || errors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch)
@@ -58,6 +64,7 @@ public sealed class AgentApi(HttpClient http)
         using var chain = new X509Chain();
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
         chain.ChainPolicy.CustomTrustStore.AddRange(authorities);
+        foreach (var intermediate in presented ?? []) chain.ChainPolicy.ExtraStore.Add(intermediate);
         chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
         return chain.Build(certificate);
     }

@@ -70,7 +70,7 @@ sans référence à l'API : il n'en connaît que les deux routes.
 | `Inventory/` | Collecte : commune (`Inventory.cs` : nom, interfaces), Linux, Windows, lecture de la table SMBIOS (`Smbios.cs`) |
 | `agent/README.md` | Le README joint aux archives : vérifier, installer, commandes |
 | `agent/install/` | Installation : `linux/install.sh`, unité `tafarina-agent.service`, règle `tafarina-agent.tmpfiles` ; `windows/install.ps1` |
-| `scripts/publier-agent.sh`, `.github/workflows/agent.yml` | Archives, sommes SHA-256 et attestation de provenance, jointes à chaque release (CFG-64) |
+| `scripts/publier-agent.sh`, `.github/workflows/ci.yml` | Archives, sommes SHA-256 et attestation de provenance, jointes à chaque release (CFG-64) |
 
 ## 3. Flux
 
@@ -155,7 +155,7 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 
 | Sujet | Mesure |
 |---|---|
-| Transport | **HTTPS seulement** : une adresse `http://` est refusée au démarrage, sans rien envoyer. Certificat validé par le magasin du système ; ou, si `caFile` est donné, par cette seule autorité (chaîne construite sur elle) ; un nom de serveur qui ne correspond pas est toujours refusé. Pas de redirection suivie |
+| Transport | **HTTPS seulement** : une adresse `http://` est refusée au démarrage, sans rien envoyer. Certificat validé par le magasin du système ; ou, si `caFile` est donné, par cette seule autorité : la chaîne se construit sur elle, à travers les autorités intermédiaires que le serveur présente avec son certificat ; un nom de serveur qui ne correspond pas est toujours refusé. Pas de redirection suivie |
 | Exposition | L'agent n'ouvre aucun port. Les routes `/api/agent/…` ne s'exposent pas hors du réseau de l'organisation (décision du 2026-12-05, [exploitation](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/exploitation.md)) |
 | Jeton d'enrôlement (`sae_…`) | Écrit dans `agent.json` par l'installation, **effacé du fichier** dès l'enrôlement réussi ; côté Tafarina, gardé haché, à durée et usages limités, révocable |
 | Identité d'agent (`saa_…`) | Windows : chiffrée par **DPAPI à la portée de la machine**, dans `%ProgramData%\Tafarina\Agent` dont l'héritage est coupé (Administrateurs, SYSTEM, LocalService) ; Linux : `/var/lib/tafarina-agent/identity.json`, **créé en 0600** dans un dossier 0700 du compte de l'agent. Elle ne sert qu'à déposer les rapports de ce poste |
@@ -168,13 +168,13 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 **Prérequis** : un jeton d'enrôlement (Configuration › Découverte › Agents d'inventaire,
 gestionnaire du périmètre) et l'adresse HTTPS de Tafarina joignable depuis le poste.
 
-> **Disponibilité** : l'agent et son API (CFG-58 à CFG-64) sont publiés depuis la **v1.2.0** (2026-12-18) :
-> l'API dans les images `v1.2.0` et `latest` ([exploitation § Versions et images](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/exploitation.md#versions-et-images)),
-> les archives de l'agent jointes à la release, prêtes à télécharger ([§ 6](#6-installation-et-commandes)). Une
-> installation en v1.1.0 ou v1.1.1 n'a pas les routes `/api/agent/…` : la mettre à jour d'abord.
+> **Disponibilité** : la première version publiée dans ce dépôt est la **v1.4.0** (2026-12-28), pour
+> Tafarina 1.4.0. Les archives de l'ancien nom (`saloha-agent`, 1.2.0 et 1.3.0) restent jointes aux
+> versions correspondantes du produit. Côté serveur, les routes `/api/agent/…` existent depuis la
+> v1.2.0 : une installation plus ancienne se met à jour d'abord.
 
 **Télécharger et vérifier** ([CFG-64](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
-chaque [release](https://github.com/tafarina-project/tafarina/releases) publiée depuis CFG-64 porte
+chaque [version](https://github.com/tafarina-project/tafarina-agents/releases) de ce dépôt porte
 `tafarina-agent-<version>-linux-x64.tar.gz` (binaire, `install.sh`, unité systemd, règle
 tmpfiles), `tafarina-agent-<version>-win-x64.zip` (`tafarina-agent.exe`, `install.ps1`), chacun
 avec la licence et un README, et `SHA256SUMS`. Prendre la version de l'agent égale à celle de
@@ -186,7 +186,7 @@ gh attestation verify tafarina-agent-X.Y.Z-linux-x64.tar.gz --repo tafarina-proj
 ```
 
 L'attestation de provenance prouve que l'archive sort de ce dépôt, du workflow
-`agent.yml` et du commit de la release ; l'organisation la vérifie avec la CLI GitHub
+`ci.yml` et du commit de la release ; l'organisation la vérifie avec la CLI GitHub
 (`gh attestation verify`) avant de déployer. Aucune signature de code n'est fournie : une organisation qui en veut une signe le binaire avec
 son propre certificat avant de déployer.
 
@@ -260,7 +260,7 @@ Tafarina.
 | Symptôme (journal) | Cause probable | Que faire |
 |---|---|---|
 | « L'agent ne parle qu'en HTTPS » | `server` en `http://` | Donner l'adresse HTTPS de Tafarina |
-| « certificat du serveur refusé » | Autorité interne inconnue du système, ou nom qui ne correspond pas | Fournir l'autorité (`--ca`, `-CaFile`) ; vérifier que l'adresse porte le nom du certificat |
+| « certificat du serveur refusé » | Autorité interne inconnue du système, ou nom qui ne correspond pas | Fournir l'autorité racine (`--ca`, `-CaFile`) ; vérifier que l'adresse porte le nom du certificat et que le serveur présente ses autorités intermédiaires |
 | « Jeton d'enrôlement refusé » | Jeton expiré, révoqué ou épuisé | Créer un jeton et le mettre dans `enrollmentToken` |
 | « Ni identité d'agent ni jeton » | Identité effacée (révoquée) sans nouveau jeton | Ajouter un jeton à la configuration |
 | « Identité d'agent refusée » | Agent révoqué, ou poste réenrôlé ailleurs | Nouveau jeton si le poste doit rester inventorié |
@@ -281,17 +281,16 @@ Avec un identifiant d'exécution, le projet est publié autonome, en fichier uni
 La version vient de `-p:Version` (celle de la release, comme les images).
 
 **Distribution** ([CFG-64](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
-le workflow [`agent.yml`](https://github.com/tafarina-project/tafarina/blob/main/.github/workflows/agent.yml) se déclenche quand le mainteneur
+le workflow [`ci.yml`](https://github.com/tafarina-project/tafarina-agents/blob/main/.github/workflows/ci.yml) se déclenche quand le mainteneur
 **publie une release** : `scripts/publier-agent.sh` construit les deux archives et
 `SHA256SUMS`, `actions/attest-build-provenance` atteste les archives, puis elles sont
-jointes à la release. Le workflow ne crée ni ne publie aucune release lui-même. Sur une pull
-request qui touche `agent/`, le script ou le workflow, la même construction tourne, sans rien
-publier.
+jointes à la release. Le workflow ne crée ni ne publie aucune release lui-même. Sur chaque pull
+request et sur `main`, les tests et la même construction tournent, sans rien publier.
 
 | Tests | Ce qu'ils prouvent |
 |---|---|
-| `tests/Tafarina.Agent.Tests` (sans réseau ni base, dans la CI) | Calendrier (aléa, délai croissant, 429) ; configuration (HTTPS seulement, jeton effacé, droits du fichier gardés) ; identité en 0600, secret jamais affiché ; cycle complet contre une API simulée (enrôlement, rapport, 401, 413, 400, réseau absent), sans jeton ni secret au journal ; certificat validé par l'autorité fournie, jamais pour un autre nom ; lecture d'os-release, des paquets, des services, de la table SMBIOS, des noms Windows ; contrat exact du rapport, sans champ d'utilisateur |
-| `AgentEndToEndTests` (tests de l'API) | Le cycle de l'agent contre la vraie API : enrôlement, poste au sas du périmètre (source « Agent », numéro de série, adresse, logiciels), agent relié à son actif, 429 respecté, identité effacée après révocation |
+| `tests/Tafarina.Agent.Tests` (sans réseau ni base, dans la CI) | Calendrier (aléa, délai croissant, 429) ; configuration (HTTPS seulement, jeton effacé, droits du fichier gardés) ; identité en 0600, secret jamais affiché ; cycle complet contre une API simulée (enrôlement, rapport, 401, 413, 400, réseau absent), sans jeton ni secret au journal ; certificat validé par l'autorité fournie, y compris à travers une autorité intermédiaire présentée par le serveur, jamais pour un autre nom ; lecture d'os-release, des paquets, des services, de la table SMBIOS, des noms Windows ; contrat exact du rapport, sans champ d'utilisateur |
+| Essai de version, à la main, contre les images publiées de Tafarina | Le cycle de l'archive Linux contre la vraie API, en HTTPS derrière une autorité interne à intermédiaire : enrôlement, rapport déposé, poste au sas (source « Agent »), jeton effacé de la configuration, identité en 0600, agent non signalé comme ancien. Fait pour la v1.4.0 le 2026-12-28, sur Ubuntu 26.04. **Non éprouvés** : `install.sh` et `install.ps1` sur un poste réel, l'archive Windows, la reprise d'un agent installé sous l'ancien nom |
 
 ## 9. Hors de cette version
 
