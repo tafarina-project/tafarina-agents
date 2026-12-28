@@ -4,14 +4,19 @@ using System.Text.Json.Nodes;
 namespace SAloha.Agent;
 
 /// <summary>
-/// Configuration de l'agent (CFG-63), écrite à l'installation : adresse de S-Aloha (HTTPS
+/// Configuration de l'agent (CFG-63), écrite à l'installation : adresse de Tafarina (HTTPS
 /// seulement), jeton d'enrôlement (effacé du fichier dès l'enrôlement réussi) et, au besoin,
 /// l'autorité de certification de l'organisation.
 /// </summary>
 public sealed record AgentConfig(Uri Server, string? EnrollmentToken, string? CaFile)
 {
-    /// <summary>Emplacements par défaut ; <c>SALOHA_AGENT_CONFIG</c> ou <c>--config</c> les remplacent.</summary>
+    /// <summary>Emplacements par défaut ; <c>TAFARINA_AGENT_CONFIG</c> ou <c>--config</c> les remplacent.</summary>
     public static string DefaultPath => OperatingSystem.IsWindows()
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Tafarina", "Agent", "agent.json")
+        : "/etc/tafarina-agent/agent.json";
+
+    /// <summary>Emplacement de la configuration avant le renommage (ADR-0033).</summary>
+    public static string LegacyDefaultPath => OperatingSystem.IsWindows()
         ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "S-Aloha", "Agent", "agent.json")
         : "/etc/saloha-agent/agent.json";
 
@@ -28,8 +33,8 @@ public sealed record AgentConfig(Uri Server, string? EnrollmentToken, string? Ca
     public static AgentConfig Parse(string? server, string? token, string? caFile)
     {
         server = server?.Trim();
-        if (string.IsNullOrEmpty(server)) throw new AgentConfigException("Adresse de S-Aloha absente (« server »).");
-        if (!Uri.TryCreate(server, UriKind.Absolute, out var uri)) throw new AgentConfigException($"Adresse de S-Aloha invalide : {server}.");
+        if (string.IsNullOrEmpty(server)) throw new AgentConfigException("Adresse de Tafarina absente (« server »).");
+        if (!Uri.TryCreate(server, UriKind.Absolute, out var uri)) throw new AgentConfigException($"Adresse de Tafarina invalide : {server}.");
         if (uri.Scheme != Uri.UriSchemeHttps)
             throw new AgentConfigException("L'agent ne parle qu'en HTTPS : une adresse http:// est refusée.");
         token = string.IsNullOrWhiteSpace(token) ? null : token.Trim();

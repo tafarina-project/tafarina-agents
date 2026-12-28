@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Agent d'inventaire de S-Aloha (CFG-63, ADR-0026) : exécutable autonome, publié en fichier
+    Agent d'inventaire de Tafarina (CFG-63, ADR-0026) : exécutable autonome, publié en fichier
     unique pour Windows x64 et Linux x64 :
       dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=X.Y.Z
     Sans identifiant d'exécution, le projet se construit et se teste comme une bibliothèque.
@@ -11,7 +11,7 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <AssemblyName>saloha-agent</AssemblyName>
+    <AssemblyName>tafarina-agent</AssemblyName>
     <RootNamespace>SAloha.Agent</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
     <Version>0.0.0-dev</Version>

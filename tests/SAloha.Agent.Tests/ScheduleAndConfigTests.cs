@@ -40,16 +40,16 @@ public class ScheduleAndConfigTests
     [Fact]
     public void CFG_63_https_seulement()
     {
-        var config = AgentConfig.Parse(" https://saloha.exemple.org/s-aloha ", " sae_jeton ", "");
-        Assert.Equal("https://saloha.exemple.org/s-aloha/", config.Server.ToString());
+        var config = AgentConfig.Parse(" https://tafarina.exemple.org/s-aloha ", " sae_jeton ", "");
+        Assert.Equal("https://tafarina.exemple.org/s-aloha/", config.Server.ToString());
         Assert.Equal("sae_jeton", config.EnrollmentToken);
         Assert.Null(config.CaFile);
-        Assert.Equal("https://saloha.exemple.org/", AgentConfig.Parse("https://saloha.exemple.org", null, null).Server.ToString());
+        Assert.Equal("https://tafarina.exemple.org/", AgentConfig.Parse("https://tafarina.exemple.org", null, null).Server.ToString());
 
-        Assert.Contains("HTTPS", Assert.Throws<AgentConfigException>(() => AgentConfig.Parse("http://saloha.exemple.org", "sae_x", null)).Message);
+        Assert.Contains("HTTPS", Assert.Throws<AgentConfigException>(() => AgentConfig.Parse("http://tafarina.exemple.org", "sae_x", null)).Message);
         Assert.Throws<AgentConfigException>(() => AgentConfig.Parse("", "sae_x", null));
-        Assert.Throws<AgentConfigException>(() => AgentConfig.Parse("saloha.exemple.org", "sae_x", null));
-        Assert.Throws<AgentConfigException>(() => AgentConfig.Parse("ftp://saloha.exemple.org", "sae_x", null));
+        Assert.Throws<AgentConfigException>(() => AgentConfig.Parse("tafarina.exemple.org", "sae_x", null));
+        Assert.Throws<AgentConfigException>(() => AgentConfig.Parse("ftp://tafarina.exemple.org", "sae_x", null));
     }
 
     [Fact]
@@ -59,15 +59,15 @@ public class ScheduleAndConfigTests
         try
         {
             var path = Path.Combine(dir.FullName, "agent.json");
-            File.WriteAllText(path, """{ "server": "https://saloha.exemple.org", "enrollmentToken": "sae_secret", "caFile": "/etc/saloha-agent/ca.pem" }""");
+            File.WriteAllText(path, """{ "server": "https://tafarina.exemple.org", "enrollmentToken": "sae_secret", "caFile": "/etc/tafarina-agent/ca.pem" }""");
             if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
 
             AgentConfig.EraseToken(path);
             var json = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
             Assert.False(json.ContainsKey("enrollmentToken"));
             Assert.DoesNotContain("sae_secret", File.ReadAllText(path));
-            Assert.Equal("https://saloha.exemple.org", (string?)json["server"]);
-            Assert.Equal("/etc/saloha-agent/ca.pem", (string?)json["caFile"]);
+            Assert.Equal("https://tafarina.exemple.org", (string?)json["server"]);
+            Assert.Equal("/etc/tafarina-agent/ca.pem", (string?)json["caFile"]);
             if (!OperatingSystem.IsWindows())
                 Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
 
@@ -90,5 +90,48 @@ public class ScheduleAndConfigTests
             Assert.Contains("illisible", Assert.Throws<AgentConfigException>(() => AgentConfig.Load(path)).Message);
         }
         finally { File.Delete(path); }
+    }
+
+    // ADR-0033 : l'identité écrite sous l'ancien nom du produit est reprise, sans réenrôler le poste.
+    [Fact]
+    public void CFG_63_l_identite_de_l_ancien_emplacement_est_reprise_puis_reecrite()
+    {
+        var dir = Directory.CreateTempSubdirectory("agent-reprise-");
+        try
+        {
+            var ancien = Path.Combine(dir.FullName, "ancien", "identity.json");
+            var nouveau = Path.Combine(dir.FullName, "nouveau", "identity.json");
+            new IdentityStore(ancien).Save(new AgentIdentity(42, "saa_secret-de-l-ancien-agent"));
+
+            var repris = new IdentityStore(nouveau, ancien).Load();
+
+            Assert.Equal(new AgentIdentity(42, "saa_secret-de-l-ancien-agent"), repris);
+            // Réécrite au nouvel emplacement : la lecture suivante ne dépend plus de l'ancien.
+            File.Delete(ancien);
+            Assert.Equal(repris, new IdentityStore(nouveau, ancien).Load());
+        }
+        finally { dir.Delete(true); }
+    }
+
+    [Fact]
+    public void CFG_63_l_identite_du_nouvel_emplacement_l_emporte_et_sans_ancienne_rien_n_est_invente()
+    {
+        var dir = Directory.CreateTempSubdirectory("agent-reprise-");
+        try
+        {
+            var ancien = Path.Combine(dir.FullName, "ancien", "identity.json");
+            var nouveau = Path.Combine(dir.FullName, "nouveau", "identity.json");
+            Assert.Null(new IdentityStore(nouveau, ancien).Load());
+
+            new IdentityStore(ancien).Save(new AgentIdentity(1, "saa_ancienne"));
+            new IdentityStore(nouveau).Save(new AgentIdentity(2, "saa_nouvelle"));
+            Assert.Equal(2, new IdentityStore(nouveau, ancien).Load()!.AgentId);
+
+            // Une ancienne identité illisible ne donne pas d'identité : l'agent retombe sur l'enrôlement.
+            File.Delete(nouveau);
+            File.WriteAllText(ancien, "pas du JSON");
+            Assert.Null(new IdentityStore(nouveau, ancien).Load());
+        }
+        finally { dir.Delete(true); }
     }
 }

@@ -23,7 +23,7 @@ public abstract record ApiResult
 }
 
 /// <summary>
-/// Appels de l'agent à S-Aloha (CFG-59, CFG-60) : <c>POST api/agent/enroll</c> avec le jeton,
+/// Appels de l'agent à Tafarina (CFG-59, CFG-60) : <c>POST api/agent/enroll</c> avec le jeton,
 /// puis <c>POST api/agent/report</c> avec l'en-tête <c>Authorization: Agent &lt;id&gt;.&lt;secret&gt;</c>.
 /// L'agent appelle, il n'écoute jamais.
 /// </summary>

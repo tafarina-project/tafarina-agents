@@ -28,7 +28,7 @@
 flowchart LR
     subgraph Poste["Poste de l'organisation"]
         direction TB
-        SVC["Service saloha-agent<br/>(LocalService ou compte saloha-agent)"]
+        SVC["Service tafarina-agent<br/>(LocalService ou compte tafarina-agent)"]
         COL["Collecte<br/>registre, SMBIOS / os-release, DMI,<br/>paquets, services, interfaces"]
         CAL["Calendrier<br/>intervalle ± 10 %,<br/>nouvel essai 5 min → 1 h"]
         ID["Identité d'agent<br/>DPAPI machine / fichier 0600"]
@@ -69,7 +69,7 @@ sans référence à l'API : il n'en connaît que les deux routes.
 | `Schedule.cs` | Intervalle à 10 % près, nouvelles tentatives à délai croissant, délai d'un 429 |
 | `Inventory/` | Collecte : commune (`Inventory.cs` : nom, interfaces), Linux, Windows, lecture de la table SMBIOS (`Smbios.cs`) |
 | `agent/README.md` | Le README joint aux archives : vérifier, installer, commandes |
-| `agent/install/` | Installation : `linux/install.sh`, unité `saloha-agent.service`, règle `saloha-agent.tmpfiles` ; `windows/install.ps1` |
+| `agent/install/` | Installation : `linux/install.sh`, unité `tafarina-agent.service`, règle `tafarina-agent.tmpfiles` ; `windows/install.ps1` |
 | `scripts/publier-agent.sh`, `.github/workflows/agent.yml` | Archives, sommes SHA-256 et attestation de provenance, jointes à chaque release (CFG-64) |
 
 ## 3. Flux
@@ -148,7 +148,7 @@ stateDiagram-v2
 **Jamais collecté** : compte connecté ou dernier utilisateur, profils et clés de registre
 d'utilisateur (HKCU), fichiers, historique de navigation, processus, contenu des disques.
 Sous Linux, l'unité systemd interdit au service l'accès aux répertoires personnels
-(`ProtectHome=true`). `saloha-agent inventory` affiche le rapport exact qui serait envoyé,
+(`ProtectHome=true`). `tafarina-agent inventory` affiche le rapport exact qui serait envoyé,
 sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 
 ## 5. Sécurité
@@ -158,9 +158,9 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 | Transport | **HTTPS seulement** : une adresse `http://` est refusée au démarrage, sans rien envoyer. Certificat validé par le magasin du système ; ou, si `caFile` est donné, par cette seule autorité (chaîne construite sur elle) ; un nom de serveur qui ne correspond pas est toujours refusé. Pas de redirection suivie |
 | Exposition | L'agent n'ouvre aucun port. Les routes `/api/agent/…` ne s'exposent pas hors du réseau de l'organisation (décision du 2026-12-05, [exploitation](exploitation.md)) |
 | Jeton d'enrôlement (`sae_…`) | Écrit dans `agent.json` par l'installation, **effacé du fichier** dès l'enrôlement réussi ; côté Tafarina, gardé haché, à durée et usages limités, révocable |
-| Identité d'agent (`saa_…`) | Windows : chiffrée par **DPAPI à la portée de la machine**, dans `%ProgramData%\S-Aloha\Agent` dont l'héritage est coupé (Administrateurs, SYSTEM, LocalService) ; Linux : `/var/lib/saloha-agent/identity.json`, **créé en 0600** dans un dossier 0700 du compte de l'agent. Elle ne sert qu'à déposer les rapports de ce poste |
-| Compte du service | Windows : `LocalService` ; Linux : compte système `saloha-agent` sans shell ni répertoire personnel, sans capacité, système de fichiers en lecture seule sauf sa configuration et son identité (`ProtectSystem=strict`), familles d'adresses restreintes |
-| Journal | Jamais le jeton ni le secret (l'identité s'écrit « agent 42 ») ; motifs d'échec sans contenu de requête ; journald sous Linux, journal des événements (Application, source `saloha-agent`) sous Windows |
+| Identité d'agent (`saa_…`) | Windows : chiffrée par **DPAPI à la portée de la machine**, dans `%ProgramData%\Tafarina\Agent` dont l'héritage est coupé (Administrateurs, SYSTEM, LocalService) ; Linux : `/var/lib/tafarina-agent/identity.json`, **créé en 0600** dans un dossier 0700 du compte de l'agent. Elle ne sert qu'à déposer les rapports de ce poste |
+| Compte du service | Windows : `LocalService` ; Linux : compte système `tafarina-agent` sans shell ni répertoire personnel, sans capacité, système de fichiers en lecture seule sauf sa configuration et son identité (`ProtectSystem=strict`), familles d'adresses restreintes |
+| Journal | Jamais le jeton ni le secret (l'identité s'écrit « agent 42 ») ; motifs d'échec sans contenu de requête ; journald sous Linux, journal des événements (Application, source `tafarina-agent`) sous Windows |
 | Code | Pas de mise à jour automatique ni de signature fournie : binaires publiés avec leurs sommes SHA-256 et une attestation de provenance de la CI ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; l'organisation signe si elle le souhaite |
 
 ## 6. Installation et commandes
@@ -175,14 +175,14 @@ gestionnaire du périmètre) et l'adresse HTTPS de Tafarina joignable depuis le 
 
 **Télécharger et vérifier** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
 chaque [release](https://github.com/tafarina-project/tafarina/releases) publiée depuis CFG-64 porte
-`saloha-agent-<version>-linux-x64.tar.gz` (binaire, `install.sh`, unité systemd, règle
-tmpfiles), `saloha-agent-<version>-win-x64.zip` (`saloha-agent.exe`, `install.ps1`), chacun
+`tafarina-agent-<version>-linux-x64.tar.gz` (binaire, `install.sh`, unité systemd, règle
+tmpfiles), `tafarina-agent-<version>-win-x64.zip` (`tafarina-agent.exe`, `install.ps1`), chacun
 avec la licence et un README, et `SHA256SUMS`. Prendre la version de l'agent égale à celle de
 Tafarina : la console signale un agent plus ancien (CFG-62).
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify saloha-agent-X.Y.Z-linux-x64.tar.gz --repo tafarina-project/tafarina
+gh attestation verify tafarina-agent-X.Y.Z-linux-x64.tar.gz --repo tafarina-project/tafarina
 ```
 
 L'attestation de provenance prouve que l'archive sort de ce dépôt, du workflow
@@ -193,56 +193,66 @@ son propre certificat avant de déployer.
 **Linux x64** (root, dans le dossier extrait de l'archive) :
 
 ```bash
-sudo ./install.sh --server https://saloha.exemple.org --token sae_… [--ca /chemin/autorite.pem]
-journalctl -u saloha-agent -f
+sudo ./install.sh --server https://tafarina.exemple.org --token sae_… [--ca /chemin/autorite.pem]
+journalctl -u tafarina-agent -f
 ```
 
-Le script crée le compte `saloha-agent`, installe le binaire dans `/opt/saloha-agent`, écrit
-`/etc/saloha-agent/agent.json` (0600, au compte de l'agent), installe la règle tmpfiles du
+Le script crée le compte `tafarina-agent`, installe le binaire dans `/opt/tafarina-agent`, écrit
+`/etc/tafarina-agent/agent.json` (0600, au compte de l'agent), installe la règle tmpfiles du
 numéro de série et l'unité systemd, puis démarre le service.
 
 **Windows x64** (PowerShell en administrateur, dans le dossier extrait de l'archive) :
 
 ```powershell
-.\install.ps1 -Server https://saloha.exemple.org -Token sae_... [-CaFile C:\chemin\autorite.pem]
+.\install.ps1 -Server https://tafarina.exemple.org -Token sae_... [-CaFile C:\chemin\autorite.pem]
 ```
 
-Le script copie le binaire dans `%ProgramFiles%\S-Aloha\Agent`, écrit la configuration dans
-`%ProgramData%\S-Aloha\Agent` (ACL restreinte), crée la source du journal des événements et
-le service `SAlohaAgent` (démarrage automatique différé, `LocalService`, redémarrage sur
+Le script copie le binaire dans `%ProgramFiles%\Tafarina\Agent`, écrit la configuration dans
+`%ProgramData%\Tafarina\Agent` (ACL restreinte), crée la source du journal des événements et
+le service `TafarinaAgent` (démarrage automatique différé, `LocalService`, redémarrage sur
 échec), puis le démarre.
+
+**Mise à jour d'un agent installé sous l'ancien nom** (`saloha-agent`, service `SAlohaAgent`,
+[ADR-0033](../decisions/adr-0033-s-aloha-devient-tafarina.md)) : lancer l'installateur de la
+nouvelle archive **sans option**, `sudo ./install.sh` ou `.\install.ps1`. Il arrête l'ancien
+service, reprend l'adresse du serveur, l'autorité et l'identité de l'agent, démarre le nouveau
+service, puis retire l'ancienne installation. Le poste n'est pas réenrôlé et garde son agent
+dans la console. Sous Windows, l'identité est chiffrée par la machine : l'agent la relit telle
+qu'elle a été écrite, puis la réécrit. Lancé avec `--server` et `--token`, l'installateur écrit
+une configuration neuve et reprend tout de même l'identité. Les variables
+`SALOHA_AGENT_CONFIG` et `SALOHA_AGENT_IDENTITY` restent lues quand les nouvelles sont absentes.
 
 **Configuration** (`agent.json`) :
 
 ```json
 {
-  "server": "https://saloha.exemple.org",
+  "server": "https://tafarina.exemple.org",
   "enrollmentToken": "sae_…",
-  "caFile": "/etc/saloha-agent/ca.pem"
+  "caFile": "/etc/tafarina-agent/ca.pem"
 }
 ```
 
 | Emplacement | Windows | Linux |
 |---|---|---|
-| Binaire | `%ProgramFiles%\S-Aloha\Agent\saloha-agent.exe` | `/opt/saloha-agent/saloha-agent` |
-| Configuration | `%ProgramData%\S-Aloha\Agent\agent.json` | `/etc/saloha-agent/agent.json` |
-| Identité | `%ProgramData%\S-Aloha\Agent\identity.dat` (DPAPI) | `/var/lib/saloha-agent/identity.json` (0600) |
-| Journal | Observateur d'événements › Application › `saloha-agent` | `journalctl -u saloha-agent` |
+| Binaire | `%ProgramFiles%\Tafarina\Agent\tafarina-agent.exe` | `/opt/tafarina-agent/tafarina-agent` |
+| Configuration | `%ProgramData%\Tafarina\Agent\agent.json` | `/etc/tafarina-agent/agent.json` |
+| Identité | `%ProgramData%\Tafarina\Agent\identity.dat` (DPAPI) | `/var/lib/tafarina-agent/identity.json` (0600) |
+| Journal | Observateur d'événements › Application › `tafarina-agent` | `journalctl -u tafarina-agent` |
 
-`SALOHA_AGENT_CONFIG` et `SALOHA_AGENT_IDENTITY`, ou `--config` et `--identity`, remplacent
+`TAFARINA_AGENT_CONFIG` et `TAFARINA_AGENT_IDENTITY`, ou `--config` et `--identity`, remplacent
 ces emplacements.
 
 | Commande | Effet |
 |---|---|
-| `saloha-agent run` | Le service (commande des scripts d'installation) |
-| `saloha-agent once` | Un cycle, enrôlement compris, puis s'arrête : code 0 si le rapport est déposé ; pour vérifier une installation |
-| `saloha-agent inventory` | Affiche le rapport qui serait envoyé, sans rien envoyer |
-| `saloha-agent version` | Version de l'agent |
+| `tafarina-agent run` | Le service (commande des scripts d'installation) |
+| `tafarina-agent once` | Un cycle, enrôlement compris, puis s'arrête : code 0 si le rapport est déposé ; pour vérifier une installation |
+| `tafarina-agent inventory` | Affiche le rapport qui serait envoyé, sans rien envoyer |
+| `tafarina-agent version` | Version de l'agent |
 
-**Désinstaller** : Linux — `systemctl disable --now saloha-agent`, puis supprimer
-`/opt/saloha-agent`, `/etc/saloha-agent`, `/var/lib/saloha-agent`, l'unité et
-`/etc/tmpfiles.d/saloha-agent.conf` ; Windows — `sc.exe stop SAlohaAgent`,
-`sc.exe delete SAlohaAgent`, puis supprimer les deux dossiers. Révoquer ensuite l'agent dans
+**Désinstaller** : Linux — `systemctl disable --now tafarina-agent`, puis supprimer
+`/opt/tafarina-agent`, `/etc/tafarina-agent`, `/var/lib/tafarina-agent`, l'unité et
+`/etc/tmpfiles.d/tafarina-agent.conf` ; Windows — `sc.exe stop TafarinaAgent`,
+`sc.exe delete TafarinaAgent`, puis supprimer les deux dossiers. Révoquer ensuite l'agent dans
 Tafarina.
 
 ## 7. Dépannage
@@ -255,8 +265,8 @@ Tafarina.
 | « Ni identité d'agent ni jeton » | Identité effacée (révoquée) sans nouveau jeton | Ajouter un jeton à la configuration |
 | « Identité d'agent refusée » | Agent révoqué, ou poste réenrôlé ailleurs | Nouveau jeton si le poste doit rester inventorié |
 | « trop tôt selon Tafarina » | Deux rapports à moins de 30 minutes (redémarrages répétés) | Rien : l'agent attend le délai indiqué |
-| Numéro de série absent (Linux) | Règle tmpfiles non appliquée | `systemd-tmpfiles --create /etc/tmpfiles.d/saloha-agent.conf` |
-| Agent « silencieux » dans la console | Poste hors du réseau de l'organisation depuis plus de 30 jours, ou service arrêté | Vérifier le service et le VPN ; `saloha-agent once` pour un essai |
+| Numéro de série absent (Linux) | Règle tmpfiles non appliquée | `systemd-tmpfiles --create /etc/tmpfiles.d/tafarina-agent.conf` |
+| Agent « silencieux » dans la console | Poste hors du réseau de l'organisation depuis plus de 30 jours, ou service arrêté | Vérifier le service et le VPN ; `tafarina-agent once` pour un essai |
 
 ## 8. Construction et tests
 

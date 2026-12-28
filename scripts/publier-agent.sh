@@ -3,8 +3,8 @@
 #   bash scripts/publier-agent.sh <version> <dossier>
 #   bash scripts/publier-agent.sh vX.Y.Z publication
 # Produit dans <dossier> :
-#   saloha-agent-<version>-linux-x64.tar.gz  binaire, install.sh, unité systemd, règle tmpfiles
-#   saloha-agent-<version>-win-x64.zip       saloha-agent.exe, install.ps1
+#   tafarina-agent-<version>-linux-x64.tar.gz  binaire, install.sh, unité systemd, règle tmpfiles
+#   tafarina-agent-<version>-win-x64.zip       tafarina-agent.exe, install.ps1
 #   SHA256SUMS                               sommes des deux archives (sha256sum -c SHA256SUMS)
 # Chaque archive porte aussi LICENSE et le README de l'agent. Lancé par
 # .github/workflows/agent.yml ; utilisable tel quel en local (SDK .NET 11, tar, python3).
@@ -22,22 +22,22 @@ mkdir -p "$sortie"
 sortie=$(cd "$sortie" && pwd)
 
 for rid in linux-x64 win-x64; do
-  nom="saloha-agent-$version-$rid"
+  nom="tafarina-agent-$version-$rid"
   dossier="$travail/$nom"
   dotnet publish "$racine/agent/SAloha.Agent" -c Release -r "$rid" -p:Version="$version" -o "$travail/binaire-$rid" -nologo -v q
   mkdir -p "$dossier"
   cp "$racine/LICENSE" "$racine/agent/README.md" "$dossier/"
   if [ "$rid" = linux-x64 ]; then
-    cp "$travail/binaire-$rid/saloha-agent" "$dossier/"
-    cp "$racine/agent/install/linux/install.sh" "$racine/agent/install/linux/saloha-agent.service" \
-       "$racine/agent/install/linux/saloha-agent.tmpfiles" "$dossier/"
+    cp "$travail/binaire-$rid/tafarina-agent" "$dossier/"
+    cp "$racine/agent/install/linux/install.sh" "$racine/agent/install/linux/tafarina-agent.service" \
+       "$racine/agent/install/linux/tafarina-agent.tmpfiles" "$dossier/"
     chmod 0644 "$dossier"/*
-    chmod 0755 "$dossier" "$dossier/saloha-agent" "$dossier/install.sh"
+    chmod 0755 "$dossier" "$dossier/tafarina-agent" "$dossier/install.sh"
     tar -C "$travail" --owner=0 --group=0 --numeric-owner -czf "$sortie/$nom.tar.gz" "$nom"
   else
-    cp "$travail/binaire-$rid/saloha-agent.exe" "$racine/agent/install/windows/install.ps1" "$dossier/"
+    cp "$travail/binaire-$rid/tafarina-agent.exe" "$racine/agent/install/windows/install.ps1" "$dossier/"
     (cd "$travail" && python3 -m zipfile -c "$sortie/$nom.zip" "$nom")
   fi
 done
 
-(cd "$sortie" && sha256sum "saloha-agent-$version-linux-x64.tar.gz" "saloha-agent-$version-win-x64.zip" > SHA256SUMS && cat SHA256SUMS)
+(cd "$sortie" && sha256sum "tafarina-agent-$version-linux-x64.tar.gz" "tafarina-agent-$version-win-x64.zip" > SHA256SUMS && cat SHA256SUMS)

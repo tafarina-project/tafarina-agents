@@ -1,17 +1,17 @@
-# Agent d'inventaire S-Aloha (CFG-63) : un rapport au démarrage, puis à l'intervalle du
+# Agent d'inventaire Tafarina (CFG-63) : un rapport au démarrage, puis à l'intervalle du
 # périmètre. Compte système dédié, sans privilège ; lecture seule partout sauf sa
 # configuration et son identité ; aucun accès aux répertoires personnels.
 [Unit]
-Description=Agent d'inventaire S-Aloha
-Documentation=https://github.com/chrraj7/S-Aloha/blob/main/docs/reference/exploitation.md
+Description=Agent d'inventaire Tafarina
+Documentation=https://github.com/tafarina-project/tafarina/blob/main/docs/reference/exploitation.md
 Wants=network-online.target
 After=network-online.target
 
 [Service]
 Type=notify
-ExecStart=/opt/saloha-agent/saloha-agent run
-User=saloha-agent
-Group=saloha-agent
+ExecStart=/opt/tafarina-agent/tafarina-agent run
+User=tafarina-agent
+Group=tafarina-agent
 Restart=on-failure
 RestartSec=60
 NoNewPrivileges=true
@@ -21,7 +21,7 @@ ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
 PrivateDevices=true
-ReadWritePaths=/etc/saloha-agent /var/lib/saloha-agent
+ReadWritePaths=/etc/tafarina-agent /var/lib/tafarina-agent
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectControlGroups=true

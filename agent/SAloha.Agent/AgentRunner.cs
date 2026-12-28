@@ -89,7 +89,7 @@ public sealed class AgentRunner(string configPath, IdentityStore identities, Fun
         {
             case ApiResult.TooMany many:
                 var wait = schedule.AfterTooMany(many.RetryAfter);
-                logger.LogWarning("{Etape} : trop tôt selon S-Aloha ; nouvel essai dans {Minutes:0} min.", step, wait.TotalMinutes);
+                logger.LogWarning("{Etape} : trop tôt selon Tafarina ; nouvel essai dans {Minutes:0} min.", step, wait.TotalMinutes);
                 return new Cycle(false, wait);
             case ApiResult.Rejected rejected:
                 logger.LogError("{Etape} refusé (HTTP {Statut}) : {Motif}", step, rejected.Status, rejected.Message ?? "sans motif");

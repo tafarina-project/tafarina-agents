@@ -23,7 +23,7 @@ public sealed class RunnerTests : IDisposable
 
     public void Dispose() => dir.Delete(true);
 
-    private void Config(string? token = "sae_jeton-secret", string server = "https://saloha.exemple.org")
+    private void Config(string? token = "sae_jeton-secret", string server = "https://tafarina.exemple.org")
     {
         var json = new JsonObject { ["server"] = server };
         if (token is not null) json["enrollmentToken"] = token;
@@ -35,7 +35,7 @@ public sealed class RunnerTests : IDisposable
         [new SoftwareInfo("7-Zip", "24.08")], ["WinDefend"], "1.2.0");
 
     private AgentRunner Runner() => new(ConfigPath, Store, Sample, new Schedule(new Random(7)), log,
-        _ => new HttpClient(api) { BaseAddress = new Uri("https://saloha.exemple.org/") });
+        _ => new HttpClient(api) { BaseAddress = new Uri("https://tafarina.exemple.org/") });
 
     [Fact]
     public async Task CFG_59_63_enrolement_puis_rapport_identite_gardee_et_jeton_efface()
@@ -143,7 +143,7 @@ public sealed class RunnerTests : IDisposable
     [Fact]
     public async Task CFG_63_adresse_http_refusee_sans_rien_envoyer()
     {
-        Config(server: "http://saloha.exemple.org");
+        Config(server: "http://tafarina.exemple.org");
         using var runner = Runner();
         var cycle = await runner.RunAsync(CancellationToken.None);
         Assert.False(cycle.Reported);
@@ -175,7 +175,7 @@ public sealed class RunnerTests : IDisposable
         caRequest.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         using var ca = caRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
         using var key = RSA.Create(2048);
-        var request = new CertificateRequest("CN=saloha.exemple.org", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var request = new CertificateRequest("CN=tafarina.exemple.org", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         using var server = request.Create(ca, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddMonths(6), [1, 2, 3, 4]);
 
         var trusted = new X509Certificate2Collection(ca);

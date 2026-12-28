@@ -14,8 +14,8 @@ public sealed class AgentWorker(AgentPaths paths, ILogger<AgentWorker> logger) :
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        logger.LogInformation("Agent d'inventaire S-Aloha {Version} : configuration {Fichier}.", AgentInfo.Version, paths.Config);
-        using var runner = new AgentRunner(paths.Config, new IdentityStore(paths.Identity), PostInventory.Collect, new Schedule(), logger);
+        logger.LogInformation("Agent d'inventaire Tafarina {Version} : configuration {Fichier}.", AgentInfo.Version, paths.Config);
+        using var runner = new AgentRunner(paths.Config, new IdentityStore(paths.Identity, paths.Identity == IdentityStore.DefaultPath ? IdentityStore.LegacyDefaultPath : null), PostInventory.Collect, new Schedule(), logger);
         while (!stoppingToken.IsCancellationRequested)
         {
             var cycle = await runner.RunAsync(stoppingToken);
