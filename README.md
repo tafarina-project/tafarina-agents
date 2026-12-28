@@ -1,15 +1,17 @@
 # Agent d'inventaire Tafarina
 
+> Les agents de [Tafarina](https://github.com/tafarina-project/tafarina), la plateforme ITIL libre. Ce dépôt porte l'agent d'inventaire ; le serveur qui reçoit ses rapports est dans le dépôt du produit.
+
 Service léger qui envoie l'inventaire d'un poste Windows x64 ou Linux x64 à Tafarina (sas de
 staging), en HTTPS sortant, sur le réseau de l'organisation. Aucune donnée d'utilisateur.
 Documentation complète (architecture, flux, données collectées, sécurité, dépannage) :
-https://github.com/tafarina-project/tafarina/blob/main/docs/reference/agent-d-inventaire.md
+https://github.com/tafarina-project/tafarina-agents/blob/main/docs/agent-d-inventaire.md
 
 ## Vérifier l'archive
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify tafarina-agent-<version>-linux-x64.tar.gz --repo tafarina-project/tafarina
+gh attestation verify tafarina-agent-<version>-linux-x64.tar.gz --repo tafarina-project/tafarina-agents
 ```
 
 ## Installer
@@ -34,3 +36,16 @@ Windows, dans PowerShell en administrateur, dans le dossier de l'archive :
 `tafarina-agent once` fait un cycle et rend 0 si le rapport est déposé.
 
 Licence : AGPL-3.0 (fichier LICENSE).
+
+## Construire et tester
+
+```bash
+dotnet test tests/Tafarina.Agent.Tests
+bash scripts/publier-agent.sh 0.0.0-essai publication
+```
+
+SDK .NET 11. Les archives et leurs sommes SHA-256 sont produites dans `publication/`.
+
+## Licence
+
+AGPLv3, comme Tafarina. Voir [`LICENSE`](LICENSE).

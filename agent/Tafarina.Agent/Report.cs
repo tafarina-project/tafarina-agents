@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace SAloha.Agent;
+namespace Tafarina.Agent;
 
 /// <summary>
 /// Rapport d'inventaire envoyé à <c>POST /api/agent/report</c> (CFG-60) : le poste et rien

@@ -3,7 +3,7 @@
   <!--
     Agent d'inventaire de Tafarina (CFG-63, ADR-0026) : exécutable autonome, publié en fichier
     unique pour Windows x64 et Linux x64 :
-      dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=X.Y.Z
+      dotnet publish agent/Tafarina.Agent -c Release -r linux-x64 -p:Version=X.Y.Z
     Sans identifiant d'exécution, le projet se construit et se teste comme une bibliothèque.
   -->
   <PropertyGroup>
@@ -12,7 +12,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>tafarina-agent</AssemblyName>
-    <RootNamespace>SAloha.Agent</RootNamespace>
+    <RootNamespace>Tafarina.Agent</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>
     <Version>0.0.0-dev</Version>
   </PropertyGroup>
@@ -32,7 +32,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="SAloha.Agent.Tests" />
+    <InternalsVisibleTo Include="Tafarina.Agent.Tests" />
   </ItemGroup>
 
 </Project>

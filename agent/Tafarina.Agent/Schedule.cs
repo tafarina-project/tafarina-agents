@@ -1,4 +1,4 @@
-namespace SAloha.Agent;
+namespace Tafarina.Agent;
 
 /// <summary>
 /// Rythme d'envoi (CFG-61) : un rapport au démarrage, puis à l'intervalle rendu par l'API

@@ -24,9 +24,9 @@ sortie=$(cd "$sortie" && pwd)
 for rid in linux-x64 win-x64; do
   nom="tafarina-agent-$version-$rid"
   dossier="$travail/$nom"
-  dotnet publish "$racine/agent/SAloha.Agent" -c Release -r "$rid" -p:Version="$version" -o "$travail/binaire-$rid" -nologo -v q
+  dotnet publish "$racine/agent/Tafarina.Agent" -c Release -r "$rid" -p:Version="$version" -o "$travail/binaire-$rid" -nologo -v q
   mkdir -p "$dossier"
-  cp "$racine/LICENSE" "$racine/agent/README.md" "$dossier/"
+  cp "$racine/LICENSE" "$racine/README.md" "$dossier/"
   if [ "$rid" = linux-x64 ]; then
     cp "$travail/binaire-$rid/tafarina-agent" "$dossier/"
     cp "$racine/agent/install/linux/install.sh" "$racine/agent/install/linux/tafarina-agent.service" \

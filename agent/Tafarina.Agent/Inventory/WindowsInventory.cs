@@ -4,7 +4,7 @@ using System.Runtime.Versioning;
 using System.ServiceProcess;
 using Microsoft.Win32;
 
-namespace SAloha.Agent.Inventory;
+namespace Tafarina.Agent.Inventory;
 
 /// <summary>
 /// Inventaire sous Windows : système et type (registre), constructeur, modèle, numéro de série et

@@ -5,10 +5,10 @@
 > Tafarina, qui le range au **sas de staging** comme tout actif découvert. Il **appelle, il
 > n'écoute pas**, ne collecte **aucune donnée d'utilisateur** et ne parle qu'en **HTTPS**, sur
 > le réseau de l'organisation (sur site ou par son VPN). Règles : [CFG-58 à
-> CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion) ; décision :
-> [ADR-0026](../decisions/adr-0026-agent-d-inventaire-nomade.md).
+> CFG-64](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion) ; décision :
+> [ADR-0026](https://github.com/tafarina-project/tafarina/blob/main/docs/decisions/adr-0026-agent-d-inventaire-nomade.md).
 
-<sub>[← Gestion de la configuration](processus/gestion-de-la-configuration.md) · [Exploitation](exploitation.md) · [Sécurité](securite.md) · [Architecture](architecture.md)</sub>
+<sub>[← Gestion de la configuration](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md) · [Exploitation](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/exploitation.md) · [Sécurité](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/securite.md) · [Architecture](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/architecture.md)</sub>
 
 ## 1. En bref
 
@@ -16,11 +16,11 @@
 |---|---|
 | **Pour quoi** | Inventorier les postes (portables, postes d'un site, serveurs fermés) que le balayage, SNMP, l'annuaire, SSH ou WinRM ne voient pas en entier |
 | **Ce qu'il envoie** | Nom, système, type, constructeur, modèle, numéro de série, interfaces réseau, logiciels installés, services démarrés ([§ 4](#4-données-collectées)) |
-| **Où ça va** | Au sas du périmètre de son jeton, source « Agent » ; rapproché, signalé en Shadow IT ou en fin de support comme le reste ; **rien n'entre dans la CMDB** sans validation ([CFG-40, CFG-41](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
-| **Quand** | Au démarrage du service, puis à l'intervalle du périmètre : 24 heures par défaut, de 1 à 168, avec un aléa de 10 % ([CFG-61](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
+| **Où ça va** | Au sas du périmètre de son jeton, source « Agent » ; rapproché, signalé en Shadow IT ou en fin de support comme le reste ; **rien n'entre dans la CMDB** sans validation ([CFG-40, CFG-41](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
+| **Quand** | Au démarrage du service, puis à l'intervalle du périmètre : 24 heures par défaut, de 1 à 168, avec un aléa de 10 % ([CFG-61](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
 | **Plateformes** | Windows x64 (service sous `LocalService`) et Linux x64 (unité systemd sous un compte dédié) ; exécutable autonome en fichier unique, sans runtime à installer |
-| **Côté Tafarina** | Un gestionnaire crée les jetons d'enrôlement, suit les agents et règle la fréquence (Configuration › Découverte, onglet « Agents d'inventaire », [CFG-58 à CFG-62](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; la console signale les agents silencieux ou en retard de version |
-| **Preuve NIS 2** | L'état de la découverte (agents actifs et silencieux compris) se joint aux exigences de recensement et de maintien en condition ([NIS-25](processus/conformite-nis2.md#5-règles-de-gestion)) |
+| **Côté Tafarina** | Un gestionnaire crée les jetons d'enrôlement, suit les agents et règle la fréquence (Configuration › Découverte, onglet « Agents d'inventaire », [CFG-58 à CFG-62](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; la console signale les agents silencieux ou en retard de version |
+| **Preuve NIS 2** | L'état de la découverte (agents actifs et silencieux compris) se joint aux exigences de recensement et de maintien en condition ([NIS-25](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/conformite-nis2.md#5-règles-de-gestion)) |
 
 ## 2. Architecture
 
@@ -55,7 +55,7 @@ flowchart LR
     SVC -- "HTTPS sortant seulement" --> REP
 ```
 
-L'agent est un projet .NET à part, `agent/SAloha.Agent` (même langage que l'API, ADR-0026),
+L'agent est un projet .NET à part, `agent/Tafarina.Agent` (même langage que l'API, ADR-0026),
 sans référence à l'API : il n'en connaît que les deux routes.
 
 | Fichier | Rôle |
@@ -101,7 +101,7 @@ sequenceDiagram
 Le jeton d'enrôlement ne dépose jamais de rapport ; l'identité d'agent ne sert qu'à déposer
 ceux d'un poste, dans un périmètre. Réenrôlé dans le même périmètre (nouveau jeton, même
 nom), le poste remplace son identité précédente, révoquée, et garde son actif du sas
-([CFG-59](processus/gestion-de-la-configuration.md#5-règles-de-gestion)).
+([CFG-59](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)).
 
 ### 3.2 Cycle et réponses de l'API
 
@@ -128,7 +128,7 @@ stateDiagram-v2
 
 ### 3.3 Suivi, révocation, mise à jour
 
-- **Suivi** ([CFG-62](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) : l'onglet « Agents d'inventaire » liste les agents des périmètres gérés avec leur actif du sas ; la console relance un agent **silencieux depuis plus de 30 jours** ou d'une **version antérieure à celle de l'API**.
+- **Suivi** ([CFG-62](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) : l'onglet « Agents d'inventaire » liste les agents des périmètres gérés avec leur actif du sas ; la console relance un agent **silencieux depuis plus de 30 jours** ou d'une **version antérieure à celle de l'API**.
 - **Révocation** : par le gestionnaire, agent par agent ; le rapport suivant reçoit 401 et l'agent efface son identité. Un jeton révoqué n'enrôle plus, sans toucher aux agents déjà enrôlés.
 - **Mise à jour** : pas de mise à jour automatique (ADR-0026) ; l'organisation déploie le nouveau binaire par ses outils (GPO, Intune, gestionnaire de paquets, script) : remplacer le fichier, puis redémarrer le service. L'identité et la configuration sont gardées ; relancer le script d'installation demande un nouveau jeton et réenrôle le poste.
 
@@ -156,12 +156,12 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 | Sujet | Mesure |
 |---|---|
 | Transport | **HTTPS seulement** : une adresse `http://` est refusée au démarrage, sans rien envoyer. Certificat validé par le magasin du système ; ou, si `caFile` est donné, par cette seule autorité (chaîne construite sur elle) ; un nom de serveur qui ne correspond pas est toujours refusé. Pas de redirection suivie |
-| Exposition | L'agent n'ouvre aucun port. Les routes `/api/agent/…` ne s'exposent pas hors du réseau de l'organisation (décision du 2026-12-05, [exploitation](exploitation.md)) |
+| Exposition | L'agent n'ouvre aucun port. Les routes `/api/agent/…` ne s'exposent pas hors du réseau de l'organisation (décision du 2026-12-05, [exploitation](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/exploitation.md)) |
 | Jeton d'enrôlement (`sae_…`) | Écrit dans `agent.json` par l'installation, **effacé du fichier** dès l'enrôlement réussi ; côté Tafarina, gardé haché, à durée et usages limités, révocable |
 | Identité d'agent (`saa_…`) | Windows : chiffrée par **DPAPI à la portée de la machine**, dans `%ProgramData%\Tafarina\Agent` dont l'héritage est coupé (Administrateurs, SYSTEM, LocalService) ; Linux : `/var/lib/tafarina-agent/identity.json`, **créé en 0600** dans un dossier 0700 du compte de l'agent. Elle ne sert qu'à déposer les rapports de ce poste |
 | Compte du service | Windows : `LocalService` ; Linux : compte système `tafarina-agent` sans shell ni répertoire personnel, sans capacité, système de fichiers en lecture seule sauf sa configuration et son identité (`ProtectSystem=strict`), familles d'adresses restreintes |
 | Journal | Jamais le jeton ni le secret (l'identité s'écrit « agent 42 ») ; motifs d'échec sans contenu de requête ; journald sous Linux, journal des événements (Application, source `tafarina-agent`) sous Windows |
-| Code | Pas de mise à jour automatique ni de signature fournie : binaires publiés avec leurs sommes SHA-256 et une attestation de provenance de la CI ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; l'organisation signe si elle le souhaite |
+| Code | Pas de mise à jour automatique ni de signature fournie : binaires publiés avec leurs sommes SHA-256 et une attestation de provenance de la CI ([CFG-64](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; l'organisation signe si elle le souhaite |
 
 ## 6. Installation et commandes
 
@@ -169,11 +169,11 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 gestionnaire du périmètre) et l'adresse HTTPS de Tafarina joignable depuis le poste.
 
 > **Disponibilité** : l'agent et son API (CFG-58 à CFG-64) sont publiés depuis la **v1.2.0** (2026-12-18) :
-> l'API dans les images `v1.2.0` et `latest` ([exploitation § Versions et images](exploitation.md#versions-et-images)),
+> l'API dans les images `v1.2.0` et `latest` ([exploitation § Versions et images](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/exploitation.md#versions-et-images)),
 > les archives de l'agent jointes à la release, prêtes à télécharger ([§ 6](#6-installation-et-commandes)). Une
 > installation en v1.1.0 ou v1.1.1 n'a pas les routes `/api/agent/…` : la mettre à jour d'abord.
 
-**Télécharger et vérifier** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
+**Télécharger et vérifier** ([CFG-64](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
 chaque [release](https://github.com/tafarina-project/tafarina/releases) publiée depuis CFG-64 porte
 `tafarina-agent-<version>-linux-x64.tar.gz` (binaire, `install.sh`, unité systemd, règle
 tmpfiles), `tafarina-agent-<version>-win-x64.zip` (`tafarina-agent.exe`, `install.ps1`), chacun
@@ -182,7 +182,7 @@ Tafarina : la console signale un agent plus ancien (CFG-62).
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
-gh attestation verify tafarina-agent-X.Y.Z-linux-x64.tar.gz --repo tafarina-project/tafarina
+gh attestation verify tafarina-agent-X.Y.Z-linux-x64.tar.gz --repo tafarina-project/tafarina-agents
 ```
 
 L'attestation de provenance prouve que l'archive sort de ce dépôt, du workflow
@@ -213,7 +213,7 @@ le service `TafarinaAgent` (démarrage automatique différé, `LocalService`, re
 échec), puis le démarre.
 
 **Mise à jour d'un agent installé sous l'ancien nom** (`saloha-agent`, service `SAlohaAgent`,
-[ADR-0033](../decisions/adr-0033-s-aloha-devient-tafarina.md)) : lancer l'installateur de la
+[ADR-0033](https://github.com/tafarina-project/tafarina/blob/main/docs/decisions/adr-0033-s-aloha-devient-tafarina.md)) : lancer l'installateur de la
 nouvelle archive **sans option**, `sudo ./install.sh` ou `.\install.ps1`. Il arrête l'ancien
 service, reprend l'adresse du serveur, l'autorité et l'identité de l'agent, démarre le nouveau
 service, puis retire l'ancienne installation. Le poste n'est pas réenrôlé et garde son agent
@@ -272,16 +272,16 @@ Tafarina.
 
 ```bash
 bash scripts/publier-agent.sh vX.Y.Z publication     # les deux archives et SHA256SUMS
-dotnet publish agent/SAloha.Agent -c Release -r linux-x64 -p:Version=X.Y.Z -o publication/linux   # le binaire seul
-dotnet test tests/SAloha.Agent.Tests
+dotnet publish agent/Tafarina.Agent -c Release -r linux-x64 -p:Version=X.Y.Z -o publication/linux   # le binaire seul
+dotnet test tests/Tafarina.Agent.Tests
 ```
 
 Avec un identifiant d'exécution, le projet est publié autonome, en fichier unique compressé
 (environ 40 Mo, 33 Mo en archive) ; sans, il se construit et se teste comme une bibliothèque.
 La version vient de `-p:Version` (celle de la release, comme les images).
 
-**Distribution** ([CFG-64](processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
-le workflow [`agent.yml`](../../.github/workflows/agent.yml) se déclenche quand le mainteneur
+**Distribution** ([CFG-64](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
+le workflow [`agent.yml`](https://github.com/tafarina-project/tafarina/blob/main/.github/workflows/agent.yml) se déclenche quand le mainteneur
 **publie une release** : `scripts/publier-agent.sh` construit les deux archives et
 `SHA256SUMS`, `actions/attest-build-provenance` atteste les archives, puis elles sont
 jointes à la release. Le workflow ne crée ni ne publie aucune release lui-même. Sur une pull
@@ -290,7 +290,7 @@ publier.
 
 | Tests | Ce qu'ils prouvent |
 |---|---|
-| `tests/SAloha.Agent.Tests` (sans réseau ni base, dans la CI) | Calendrier (aléa, délai croissant, 429) ; configuration (HTTPS seulement, jeton effacé, droits du fichier gardés) ; identité en 0600, secret jamais affiché ; cycle complet contre une API simulée (enrôlement, rapport, 401, 413, 400, réseau absent), sans jeton ni secret au journal ; certificat validé par l'autorité fournie, jamais pour un autre nom ; lecture d'os-release, des paquets, des services, de la table SMBIOS, des noms Windows ; contrat exact du rapport, sans champ d'utilisateur |
+| `tests/Tafarina.Agent.Tests` (sans réseau ni base, dans la CI) | Calendrier (aléa, délai croissant, 429) ; configuration (HTTPS seulement, jeton effacé, droits du fichier gardés) ; identité en 0600, secret jamais affiché ; cycle complet contre une API simulée (enrôlement, rapport, 401, 413, 400, réseau absent), sans jeton ni secret au journal ; certificat validé par l'autorité fournie, jamais pour un autre nom ; lecture d'os-release, des paquets, des services, de la table SMBIOS, des noms Windows ; contrat exact du rapport, sans champ d'utilisateur |
 | `AgentEndToEndTests` (tests de l'API) | Le cycle de l'agent contre la vraie API : enrôlement, poste au sas du périmètre (source « Agent », numéro de série, adresse, logiciels), agent relié à son actif, 429 respecté, identité effacée après révocation |
 
 ## 9. Hors de cette version

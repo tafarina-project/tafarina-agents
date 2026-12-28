@@ -1,9 +1,9 @@
 using System.Text;
 using System.Text.Json;
-using SAloha.Agent;
-using SAloha.Agent.Inventory;
+using Tafarina.Agent;
+using Tafarina.Agent.Inventory;
 
-namespace SAloha.Agent.Tests;
+namespace Tafarina.Agent.Tests;
 
 /// <summary>CFG-63 : lecture de l'inventaire — Linux (os-release, paquets, services), SMBIOS, Windows, et rien d'un utilisateur.</summary>
 public class InventoryTests

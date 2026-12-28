@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace SAloha.Agent;
+namespace Tafarina.Agent;
 
 /// <summary>
 /// Configuration de l'agent (CFG-63), écrite à l'installation : adresse de Tafarina (HTTPS

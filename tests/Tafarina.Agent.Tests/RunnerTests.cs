@@ -5,9 +5,9 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging;
-using SAloha.Agent;
+using Tafarina.Agent;
 
-namespace SAloha.Agent.Tests;
+namespace Tafarina.Agent.Tests;
 
 /// <summary>
 /// CFG-59, CFG-60, CFG-63 : enrôlement puis rapport, identité gardée et protégée, jeton effacé,

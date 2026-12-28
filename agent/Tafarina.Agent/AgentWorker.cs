@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using SAloha.Agent.Inventory;
+using Tafarina.Agent.Inventory;
 
-namespace SAloha.Agent;
+namespace Tafarina.Agent;
 
 public sealed record AgentPaths(string Config, string Identity);
 

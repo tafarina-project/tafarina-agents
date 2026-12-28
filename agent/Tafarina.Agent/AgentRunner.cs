@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 
-namespace SAloha.Agent;
+namespace Tafarina.Agent;
 
 /// <summary>Issue d'un cycle : rapport déposé, ou pas, et délai avant le suivant.</summary>
 public sealed record Cycle(bool Reported, TimeSpan Next);

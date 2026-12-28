@@ -6,7 +6,7 @@ using System.Security.Authentication;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 
-namespace SAloha.Agent;
+namespace Tafarina.Agent;
 
 /// <summary>Issue d'un appel à l'API : accepté, refusé (identité ou jeton), trop tôt, rejeté, ou échec réseau.</summary>
 public abstract record ApiResult

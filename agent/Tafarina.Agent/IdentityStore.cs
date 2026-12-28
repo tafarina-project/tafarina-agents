@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace SAloha.Agent;
+namespace Tafarina.Agent;
 
 /// <summary>Identité d'agent rendue par l'enrôlement (CFG-59) : ne sert qu'à déposer des rapports.</summary>
 public sealed record AgentIdentity(int AgentId, string Secret)

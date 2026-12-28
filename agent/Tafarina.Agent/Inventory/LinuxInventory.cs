@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
 
-namespace SAloha.Agent.Inventory;
+namespace Tafarina.Agent.Inventory;
 
 /// <summary>
 /// Inventaire sous Linux, lu comme le fait le collecteur SSH de l'API (CFG-52) : os-release,

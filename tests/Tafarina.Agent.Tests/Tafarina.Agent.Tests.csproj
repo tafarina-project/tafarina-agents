@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../../agent/SAloha.Agent/SAloha.Agent.csproj" />
+    <ProjectReference Include="../../agent/Tafarina.Agent/Tafarina.Agent.csproj" />
   </ItemGroup>
 
 </Project>

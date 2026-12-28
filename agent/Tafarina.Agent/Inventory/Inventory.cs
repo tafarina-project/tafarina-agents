@@ -2,7 +2,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 
-namespace SAloha.Agent.Inventory;
+namespace Tafarina.Agent.Inventory;
 
 /// <summary>
 /// Inventaire du poste (CFG-63, ADR-0026 point 2) : celui que lisent déjà les collecteurs SSH et

@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
-using SAloha.Agent;
+using Tafarina.Agent;
 
-namespace SAloha.Agent.Tests;
+namespace Tafarina.Agent.Tests;
 
 /// <summary>CFG-61 (rythme d'envoi) et CFG-63 (configuration : HTTPS seulement, jeton effacé après l'enrôlement).</summary>
 public class ScheduleAndConfigTests

@@ -1,4 +1,4 @@
-namespace SAloha.Agent.Inventory;
+namespace Tafarina.Agent.Inventory;
 
 /// <summary>
 /// Lecture de la table SMBIOS brute (Windows : <c>GetSystemFirmwareTable('RSMB')</c>) — sans WMI :

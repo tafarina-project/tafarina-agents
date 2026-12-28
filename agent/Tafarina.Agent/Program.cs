@@ -2,8 +2,8 @@ using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using SAloha.Agent;
-using SAloha.Agent.Inventory;
+using Tafarina.Agent;
+using Tafarina.Agent.Inventory;
 
 // Agent d'inventaire de Tafarina (CFG-63, ADR-0026).
 //   tafarina-agent [run]      service : un rapport au démarrage, puis à l'intervalle du périmètre
