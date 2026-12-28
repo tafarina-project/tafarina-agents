@@ -190,6 +190,38 @@ public sealed class RunnerTests : IDisposable
         Assert.False(AgentApi.TrustedBy([other], server, SslPolicyErrors.RemoteCertificateChainErrors));
     }
 
+    [Fact]
+    public void CFG_63_certificat_valide_a_travers_une_autorite_intermediaire_presentee_par_le_serveur()
+    {
+        // Le cas d'une autorité d'organisation : racine, autorité intermédiaire, certificat du serveur. L'installation
+        // ne fournit que la racine ; le serveur présente l'intermédiaire avec son certificat.
+        static CertificateRequest Authority(string name, RSA key, int pathLength)
+        {
+            var request = new CertificateRequest(name, key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, true, pathLength, true));
+            request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+            return request;
+        }
+        var from = DateTimeOffset.UtcNow.AddDays(-1);
+        using var rootKey = RSA.Create(2048);
+        using var root = Authority("CN=Racine de l'organisation", rootKey, 1).CreateSelfSigned(from, DateTimeOffset.UtcNow.AddYears(2));
+        using var intermediateKey = RSA.Create(2048);
+        using var intermediatePublic = Authority("CN=Autorité intermédiaire", intermediateKey, 0).Create(root, from, DateTimeOffset.UtcNow.AddYears(1), [5, 6, 7, 8]);
+        using var intermediate = intermediatePublic.CopyWithPrivateKey(intermediateKey);
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest("CN=tafarina.exemple.org", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        using var server = request.Create(intermediate, from, DateTimeOffset.UtcNow.AddMonths(6), [1, 2, 3, 4]);
+
+        var trusted = new X509Certificate2Collection(root);
+        Assert.True(AgentApi.TrustedBy(trusted, server, SslPolicyErrors.RemoteCertificateChainErrors, [intermediatePublic]));
+        // Sans l'intermédiaire, rien ne relie le serveur à la racine ; l'intermédiaire seul ne vaut pas confiance.
+        Assert.False(AgentApi.TrustedBy(trusted, server, SslPolicyErrors.RemoteCertificateChainErrors));
+        using var otherKey = RSA.Create(2048);
+        using var other = Authority("CN=Autre racine", otherKey, 1).CreateSelfSigned(from, DateTimeOffset.UtcNow.AddYears(1));
+        Assert.False(AgentApi.TrustedBy([other], server, SslPolicyErrors.RemoteCertificateChainErrors, [intermediatePublic]));
+        Assert.False(AgentApi.TrustedBy(trusted, server, SslPolicyErrors.RemoteCertificateNameMismatch | SslPolicyErrors.RemoteCertificateChainErrors, [intermediatePublic]));
+    }
+
     /// <summary>API simulée : réponses par route, requêtes gardées (chemin, en-tête, corps).</summary>
     private sealed class FakeApi : HttpMessageHandler
     {
