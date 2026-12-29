@@ -7,7 +7,9 @@
 #   tafarina-agent-<version>-win-x64.zip       tafarina-agent.exe, install.ps1
 #   SHA256SUMS                               sommes des deux archives (sha256sum -c SHA256SUMS)
 # Chaque archive porte aussi LICENSE et le README de l'agent. Lancé par
-# .github/workflows/ci.yml ; utilisable tel quel en local (SDK .NET 11, tar, python3).
+# .github/workflows/ci.yml ; utilisable tel quel en local (Rust par rustup, musl-tools,
+# gcc-mingw-w64-x86-64, tar, python3). Le binaire Linux, lié statiquement à musl, ne dépend
+# d'aucune bibliothèque du poste.
 set -euo pipefail
 
 version=${1:?version attendue (vX.Y.Z ou X.Y.Z)}
@@ -21,21 +23,25 @@ trap 'rm -rf "$travail"' EXIT
 mkdir -p "$sortie"
 sortie=$(cd "$sortie" && pwd)
 
+cd "$racine/agent"
+export TAFARINA_AGENT_VERSION=$version
+cargo build --release --locked --quiet --target x86_64-unknown-linux-musl --target x86_64-pc-windows-gnu
+binaires=${CARGO_TARGET_DIR:-$racine/agent/target}
+
 for rid in linux-x64 win-x64; do
   nom="tafarina-agent-$version-$rid"
   dossier="$travail/$nom"
-  dotnet publish "$racine/agent/Tafarina.Agent" -c Release -r "$rid" -p:Version="$version" -o "$travail/binaire-$rid" -nologo -v q
   mkdir -p "$dossier"
   cp "$racine/LICENSE" "$racine/README.md" "$dossier/"
   if [ "$rid" = linux-x64 ]; then
-    cp "$travail/binaire-$rid/tafarina-agent" "$dossier/"
+    cp "$binaires/x86_64-unknown-linux-musl/release/tafarina-agent" "$dossier/"
     cp "$racine/agent/install/linux/install.sh" "$racine/agent/install/linux/tafarina-agent.service" \
        "$racine/agent/install/linux/tafarina-agent.tmpfiles" "$dossier/"
     chmod 0644 "$dossier"/*
     chmod 0755 "$dossier" "$dossier/tafarina-agent" "$dossier/install.sh"
     tar -C "$travail" --owner=0 --group=0 --numeric-owner -czf "$sortie/$nom.tar.gz" "$nom"
   else
-    cp "$travail/binaire-$rid/tafarina-agent.exe" "$racine/agent/install/windows/install.ps1" "$dossier/"
+    cp "$binaires/x86_64-pc-windows-gnu/release/tafarina-agent.exe" "$racine/agent/install/windows/install.ps1" "$dossier/"
     (cd "$travail" && python3 -m zipfile -c "$sortie/$nom.zip" "$nom")
   fi
 done

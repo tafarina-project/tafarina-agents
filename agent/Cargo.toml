@@ -1,0 +1,65 @@
+# Agent d'inventaire de Tafarina (CFG-63, ADR-0034) : un exécutable autonome, sans rien à
+# installer, pour Windows x64 et Linux x64. La version vient de TAFARINA_AGENT_VERSION à la
+# construction (scripts/publier-agent.sh), comme celle des images de Tafarina.
+[package]
+name = "tafarina-agent"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.101"
+license = "AGPL-3.0-or-later"
+description = "Agent d'inventaire de Tafarina"
+repository = "https://github.com/tafarina-project/tafarina-agents"
+publish = false
+
+[lib]
+name = "tafarina_agent"
+
+[dependencies]
+fastrand = "2.5"
+httpdate = "1.0"
+# Bloquant et sans HTTP/2 : un appel à la fois. Le chiffrement est réglé dans src/tls.rs.
+reqwest = { version = "0.13.6", default-features = false, features = ["blocking", "rustls-no-provider", "system-proxy"] }
+rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"] }
+rustls-platform-verifier = "0.7.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+url = "2.5"
+x509-parser = "0.18"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+ipconfig = { version = "0.3.5", default-features = false }
+windows-service = "0.8"
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_NetworkManagement_IpHelper",
+  "Win32_Networking_WinSock",
+  "Win32_Security_Cryptography",
+  "Win32_System_EventLog",
+  "Win32_System_Services",
+  "Win32_System_SystemInformation",
+] }
+winreg = "0.56"
+
+[dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "crypto", "pem"] }
+tempfile = "3"
+
+[build-dependencies]
+winresource = "0.1"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+# Un défaut arrête le processus : systemd et le gestionnaire de services Windows le relancent.
+panic = "abort"
