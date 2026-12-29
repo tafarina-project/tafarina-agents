@@ -18,9 +18,36 @@
 | **Ce qu'il envoie** | Nom, système, type, constructeur, modèle, numéro de série, interfaces réseau, logiciels installés, services démarrés ([§ 4](#4-données-collectées)) |
 | **Où ça va** | Au sas du périmètre de son jeton, source « Agent » ; rapproché, signalé en Shadow IT ou en fin de support comme le reste ; **rien n'entre dans la CMDB** sans validation ([CFG-40, CFG-41](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
 | **Quand** | Au démarrage du service, puis à l'intervalle du périmètre : 24 heures par défaut, de 1 à 168, avec un aléa de 10 % ([CFG-61](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
-| **Plateformes** | Windows x64 (service sous `LocalService`) et Linux x64 (unité systemd sous un compte dédié) ; exécutable autonome de quelques mégaoctets, sans rien à installer d'autre. Celui de Linux est lié statiquement : il ne dépend ni de la distribution ni de sa version |
+| **Plateformes** | Windows x64 (service sous `LocalService`) et Linux x64 (unité systemd sous un compte dédié) ; exécutable autonome de 3,3 Mo, écrit en Rust, sans rien à installer d'autre. Celui de Linux est lié statiquement : il ne dépend ni de la distribution ni de sa version |
 | **Côté Tafarina** | Un gestionnaire crée les jetons d'enrôlement, suit les agents et règle la fréquence (Configuration › Découverte, onglet « Agents d'inventaire », [CFG-58 à CFG-62](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; la console signale les agents silencieux ou en retard de version |
 | **Preuve NIS 2** | L'état de la découverte (agents actifs et silencieux compris) se joint aux exigences de recensement et de maintien en condition ([NIS-25](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/conformite-nis2.md#5-règles-de-gestion)) |
+
+### Pourquoi Rust
+
+L'agent tourne en permanence sur chaque poste de l'organisation, pour un travail d'une fraction de
+seconde par jour. Ce qu'il occupe le reste du temps compte donc plus que tout, et se multiplie par le
+nombre de postes. Jusqu'à la 1.4.0, il était en C#, le langage de l'API, pour ne pas en ajouter un second
+au dépôt du produit. Il a son propre dépôt depuis le 2026-12-28 et ne partage aucun code avec l'API :
+cette raison est tombée, et il restait le poids de l'environnement .NET embarqué sur chaque poste.
+
+| Sous Linux | 1.4.0 (C#, .NET) | 1.4.1 (Rust) | Gain |
+|---|---:|---:|---:|
+| **Mémoire du service en attente** | 96 Mo | **2,3 Mo** | **40 fois moins** |
+| Mémoire au plus haut d'un relevé | 73 Mo | 8,4 Mo | 9 fois moins |
+| Temps de processeur d'un relevé | 149 ms | 20 ms | 7 fois moins |
+| Durée d'un relevé | 140 ms | 48 ms | 3 fois moins |
+| Taille du binaire | 40,7 Mo | 3,3 Mo | 12 fois moins |
+| Archive Linux | 34,8 Mo | 1,6 Mo | 22 fois moins |
+| Archive Windows | 35,3 Mo | 1,3 Mo | 27 fois moins |
+
+<sub>Mesuré le 2026-12-29 sur un même poste (Ubuntu 26.04, Ryzen 9 7940HS), médianes de 15 à 20 relevés par
+version avec `tafarina-agent inventory`. Le service en attente est mesuré une fois, avant son premier
+relevé. Mémoire et temps n'ont pas été mesurés sous Windows.</sub>
+
+Le changement ne demande rien à qui l'a déjà installé : mêmes commandes, même configuration, même
+identité, même rapport. En contrepartie, contribuer à l'agent demande de connaître Rust, et une correction
+de la collecte se reporte à la main entre l'agent et les collecteurs SSH et WinRM de l'API. La décision
+complète est l'[ADR-0034](https://github.com/tafarina-project/tafarina/blob/main/docs/decisions/adr-0034-agent-d-inventaire-en-rust.md).
 
 ## 2. Architecture
 
