@@ -40,11 +40,11 @@ Licence : AGPL-3.0 (fichier LICENSE).
 ## Construire et tester
 
 ```bash
-dotnet test tests/Tafarina.Agent.Tests
+(cd agent && cargo test)
 bash scripts/publier-agent.sh 0.0.0-essai publication
 ```
 
-SDK .NET 11. Les archives et leurs sommes SHA-256 sont produites dans `publication/`.
+Rust par `rustup` (version dans `agent/rust-toolchain.toml`), `musl-tools` et `gcc-mingw-w64-x86-64`. Les archives et leurs sommes SHA-256 sont produites dans `publication/`.
 
 ## Licence
 

@@ -6,7 +6,7 @@
 > n'écoute pas**, ne collecte **aucune donnée d'utilisateur** et ne parle qu'en **HTTPS**, sur
 > le réseau de l'organisation (sur site ou par son VPN). Règles : [CFG-58 à
 > CFG-64](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion) ; décision :
-> [ADR-0026](https://github.com/tafarina-project/tafarina/blob/main/docs/decisions/adr-0026-agent-d-inventaire-nomade.md).
+> [ADR-0034](https://github.com/tafarina-project/tafarina/blob/main/docs/decisions/adr-0034-agent-d-inventaire-en-rust.md).
 
 <sub>[← Gestion de la configuration](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md) · [Exploitation](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/exploitation.md) · [Sécurité](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/securite.md) · [Architecture](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/architecture.md)</sub>
 
@@ -18,7 +18,7 @@
 | **Ce qu'il envoie** | Nom, système, type, constructeur, modèle, numéro de série, interfaces réseau, logiciels installés, services démarrés ([§ 4](#4-données-collectées)) |
 | **Où ça va** | Au sas du périmètre de son jeton, source « Agent » ; rapproché, signalé en Shadow IT ou en fin de support comme le reste ; **rien n'entre dans la CMDB** sans validation ([CFG-40, CFG-41](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
 | **Quand** | Au démarrage du service, puis à l'intervalle du périmètre : 24 heures par défaut, de 1 à 168, avec un aléa de 10 % ([CFG-61](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) |
-| **Plateformes** | Windows x64 (service sous `LocalService`) et Linux x64 (unité systemd sous un compte dédié) ; exécutable autonome en fichier unique, sans runtime à installer |
+| **Plateformes** | Windows x64 (service sous `LocalService`) et Linux x64 (unité systemd sous un compte dédié) ; exécutable autonome de quelques mégaoctets, sans rien à installer d'autre. Celui de Linux est lié statiquement : il ne dépend ni de la distribution ni de sa version |
 | **Côté Tafarina** | Un gestionnaire crée les jetons d'enrôlement, suit les agents et règle la fréquence (Configuration › Découverte, onglet « Agents d'inventaire », [CFG-58 à CFG-62](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; la console signale les agents silencieux ou en retard de version |
 | **Preuve NIS 2** | L'état de la découverte (agents actifs et silencieux compris) se joint aux exigences de recensement et de maintien en condition ([NIS-25](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/conformite-nis2.md#5-règles-de-gestion)) |
 
@@ -55,22 +55,26 @@ flowchart LR
     SVC -- "HTTPS sortant seulement" --> REP
 ```
 
-L'agent est un projet .NET à part, `agent/Tafarina.Agent` (même langage que l'API, ADR-0026),
-sans référence à l'API : il n'en connaît que les deux routes.
+L'agent est écrit en Rust, dans `agent/`, sans rien partager avec l'API : il n'en connaît que les
+deux routes (ADR-0034).
 
 | Fichier | Rôle |
 |---|---|
-| `Program.cs` | Commandes `run` (service), `once`, `inventory`, `version` ([§ 6](#6-installation-et-commandes)) |
-| `AgentWorker.cs` | Service hébergé (service Windows, unité systemd `Type=notify`) : un cycle au démarrage, puis au rythme du calendrier |
-| `AgentRunner.cs` | Un cycle : lire la configuration, s'enrôler s'il le faut, relever l'inventaire, le déposer ; décider du délai suivant |
-| `AgentConfig.cs` | Lecture et contrôle de `agent.json` (HTTPS obligatoire) ; effacement du jeton après l'enrôlement |
-| `IdentityStore.cs` | Identité d'agent : chiffrée par DPAPI à la portée de la machine (Windows), fichier créé en 0600 (Linux) |
-| `AgentApi.cs` | Client HTTPS : enrôlement, rapport, classement des réponses ; certificat validé par le système ou par l'autorité fournie |
-| `Schedule.cs` | Intervalle à 10 % près, nouvelles tentatives à délai croissant, délai d'un 429 |
-| `Inventory/` | Collecte : commune (`Inventory.cs` : nom, interfaces), Linux, Windows, lecture de la table SMBIOS (`Smbios.cs`) |
-| `agent/README.md` | Le README joint aux archives : vérifier, installer, commandes |
+| `src/main.rs` | Commandes `run` (service), `once`, `inventory`, `version` ([§ 6](#6-installation-et-commandes)) |
+| `src/service.rs` | Le service (service Windows, unité systemd `Type=notify`) : un cycle au démarrage, puis au rythme du calendrier |
+| `src/runner.rs` | Un cycle : lire la configuration, s'enrôler s'il le faut, relever l'inventaire, le déposer ; décider du délai suivant |
+| `src/config.rs` | Lecture et contrôle de `agent.json` (HTTPS obligatoire) ; effacement du jeton après l'enrôlement |
+| `src/identity.rs` | Identité d'agent : chiffrée par DPAPI à la portée de la machine (Windows), fichier créé en 0600 (Linux) |
+| `src/api.rs` | Client HTTPS : enrôlement, rapport, classement des réponses |
+| `src/tls.rs` | Certificat du serveur : validé par le système ou par l'autorité fournie |
+| `src/schedule.rs` | Intervalle à 10 % près, nouvelles tentatives à délai croissant, délai d'un 429, échéance qui court pendant la veille |
+| `src/journal.rs` | Journal : sortie standard et journald, journal des événements de Windows |
+| `src/inventory/` | Collecte : commune (`mod.rs`), Linux, Windows, lecture de la table SMBIOS (`smbios.rs`) |
+| `examples/serveur_essai.rs` | Tafarina simulée, pour les essais d'installation |
+| `README.md` | Le README joint aux archives : vérifier, installer, commandes |
 | `agent/install/` | Installation : `linux/install.sh`, unité `tafarina-agent.service`, règle `tafarina-agent.tmpfiles` ; `windows/install.ps1` |
 | `scripts/publier-agent.sh`, `.github/workflows/ci.yml` | Archives, sommes SHA-256 et attestation de provenance, jointes à chaque release (CFG-64) |
+| `scripts/essai-installation.sh`, `.ps1` | Installation neuve et reprise de l'ancien nom, éprouvées sur une machine jetable |
 
 ## 3. Flux
 
@@ -130,7 +134,7 @@ stateDiagram-v2
 
 - **Suivi** ([CFG-62](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) : l'onglet « Agents d'inventaire » liste les agents des périmètres gérés avec leur actif du sas ; la console relance un agent **silencieux depuis plus de 30 jours** ou d'une **version antérieure à celle de l'API**.
 - **Révocation** : par le gestionnaire, agent par agent ; le rapport suivant reçoit 401 et l'agent efface son identité. Un jeton révoqué n'enrôle plus, sans toucher aux agents déjà enrôlés.
-- **Mise à jour** : pas de mise à jour automatique (ADR-0026) ; l'organisation déploie le nouveau binaire par ses outils (GPO, Intune, gestionnaire de paquets, script) : remplacer le fichier, puis redémarrer le service. L'identité et la configuration sont gardées ; relancer le script d'installation demande un nouveau jeton et réenrôle le poste.
+- **Mise à jour** : pas de mise à jour automatique (ADR-0034) ; l'organisation déploie le nouveau binaire par ses outils (GPO, Intune, gestionnaire de paquets, script) : remplacer le fichier, puis redémarrer le service. L'identité et la configuration sont gardées ; relancer le script d'installation demande un nouveau jeton et réenrôle le poste.
 
 ## 4. Données collectées
 
@@ -155,12 +159,12 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 
 | Sujet | Mesure |
 |---|---|
-| Transport | **HTTPS seulement** : une adresse `http://` est refusée au démarrage, sans rien envoyer. Certificat validé par le magasin du système ; ou, si `caFile` est donné, par cette seule autorité : la chaîne se construit sur elle, à travers les autorités intermédiaires que le serveur présente avec son certificat, et le certificat doit porter l'usage « authentification serveur », comme l'exige le système ; un nom de serveur qui ne correspond pas est toujours refusé. Pas de redirection suivie |
+| Transport | **HTTPS seulement** : une adresse `http://` est refusée au démarrage, sans rien envoyer. Certificat validé par le magasin du système ; ou, si `caFile` est donné, par cette seule autorité : la chaîne se construit sur elle, à travers les autorités intermédiaires que le serveur présente avec son certificat, et le certificat doit porter l'usage « authentification serveur », comme l'exige le système ; un nom de serveur qui ne correspond pas est toujours refusé. Le certificat autosigné du serveur peut être fourni lui-même comme autorité. Le nom se lit dans les noms alternatifs du certificat (SAN), comme dans les navigateurs : un nom porté par le seul « CN » ne suffit pas. TLS 1.2 et 1.3. Pas de redirection suivie |
 | Exposition | L'agent n'ouvre aucun port. Les routes `/api/agent/…` ne s'exposent pas hors du réseau de l'organisation (décision du 2026-12-05, [exploitation](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/exploitation.md)) |
 | Jeton d'enrôlement (`sae_…`) | Écrit dans `agent.json` par l'installation, **effacé du fichier** dès l'enrôlement réussi ; côté Tafarina, gardé haché, à durée et usages limités, révocable |
 | Identité d'agent (`saa_…`) | Windows : chiffrée par **DPAPI à la portée de la machine**, dans `%ProgramData%\Tafarina\Agent` dont l'héritage est coupé (Administrateurs, SYSTEM, LocalService) ; Linux : `/var/lib/tafarina-agent/identity.json`, **créé en 0600** dans un dossier 0700 du compte de l'agent. Elle ne sert qu'à déposer les rapports de ce poste |
 | Compte du service | Windows : `LocalService` ; Linux : compte système `tafarina-agent` sans shell ni répertoire personnel, sans capacité, système de fichiers en lecture seule sauf sa configuration et son identité (`ProtectSystem=strict`), familles d'adresses restreintes |
-| Journal | Jamais le jeton ni le secret (l'identité s'écrit « agent 42 ») ; motifs d'échec sans contenu de requête ; journald sous Linux, journal des événements (Application, source `tafarina-agent`) sous Windows |
+| Journal | Jamais le jeton ni le secret (l'identité s'écrit « agent 42 ») ; motifs d'échec sans contenu de requête ; journald sous Linux, journal des événements (Application, source `tafarina-agent`) sous Windows, rapports déposés compris |
 | Code | Pas de mise à jour automatique ni de signature fournie : binaires publiés avec leurs sommes SHA-256 et une attestation de provenance de la CI ([CFG-64](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) ; l'organisation signe si elle le souhaite |
 
 ## 6. Installation et commandes
@@ -266,33 +270,39 @@ Tafarina.
 | « Identité d'agent refusée » | Agent révoqué, ou poste réenrôlé ailleurs | Nouveau jeton si le poste doit rester inventorié |
 | « trop tôt selon Tafarina » | Deux rapports à moins de 30 minutes (redémarrages répétés) | Rien : l'agent attend le délai indiqué |
 | Numéro de série absent (Linux) | Règle tmpfiles non appliquée | `systemd-tmpfiles --create /etc/tmpfiles.d/tafarina-agent.conf` |
+| « nom du serveur introuvable » (Linux) | Nom connu d'un seul module de résolution du poste (mDNS, annuaire) : l'agent lit `/etc/hosts` et les serveurs de `/etc/resolv.conf` | Porter le nom au DNS de l'organisation, ou dans `/etc/hosts` |
 | Agent « silencieux » dans la console | Poste hors du réseau de l'organisation depuis plus de 30 jours, ou service arrêté | Vérifier le service et le VPN ; `tafarina-agent once` pour un essai |
 
 ## 8. Construction et tests
 
 ```bash
 bash scripts/publier-agent.sh vX.Y.Z publication     # les deux archives et SHA256SUMS
-dotnet publish agent/Tafarina.Agent -c Release -r linux-x64 -p:Version=X.Y.Z -o publication/linux   # le binaire seul
-dotnet test tests/Tafarina.Agent.Tests
+cd agent
+cargo test                                           # tests, sans réseau
+cargo run -- inventory                               # le rapport de ce poste, sans rien envoyer
 ```
 
-Avec un identifiant d'exécution, le projet est publié autonome, en fichier unique compressé
-(environ 40 Mo, 33 Mo en archive) ; sans, il se construit et se teste comme une bibliothèque.
-La version vient de `-p:Version` (celle de la release, comme les images).
+La version de Rust est celle de `agent/rust-toolchain.toml`, installée par `rustup`. Les archives
+se construisent toutes deux sous Linux, avec `musl-tools` et `gcc-mingw-w64-x86-64`. Chaque binaire
+pèse environ 3 Mo, 1,5 Mo en archive. La version vient de `TAFARINA_AGENT_VERSION`, que le script
+pose (celle de la release, comme les images).
 
 **Distribution** ([CFG-64](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
 le workflow [`ci.yml`](https://github.com/tafarina-project/tafarina-agents/blob/main/.github/workflows/ci.yml) se déclenche quand le mainteneur
 **publie une release** : `scripts/publier-agent.sh` construit les deux archives et
 `SHA256SUMS`, `actions/attest-build-provenance` atteste les archives, puis elles sont
 jointes à la release. Le workflow ne crée ni ne publie aucune release lui-même. Sur chaque pull
-request et sur `main`, les tests et la même construction tournent, sans rien publier.
+request et sur `main`, les tests, la même construction et l'essai des installateurs tournent, sans rien
+publier.
 
 | Tests | Ce qu'ils prouvent |
 |---|---|
-| `tests/Tafarina.Agent.Tests` (sans réseau ni base, dans la CI) | Calendrier (aléa, délai croissant, 429) ; configuration (HTTPS seulement, jeton effacé, droits du fichier gardés) ; identité en 0600, secret jamais affiché ; cycle complet contre une API simulée (enrôlement, rapport, 401, 413, 400, réseau absent), sans jeton ni secret au journal ; certificat validé par l'autorité fournie, y compris à travers une autorité intermédiaire présentée par le serveur, jamais pour un autre nom ni sans l'usage « authentification serveur » ; lecture d'os-release, des paquets, des services, de la table SMBIOS, des noms Windows ; contrat exact du rapport, sans champ d'utilisateur |
-| Essai de version, à la main, contre les images publiées de Tafarina | Le cycle de l'archive Linux contre la vraie API, en HTTPS derrière une autorité interne à intermédiaire : enrôlement, rapport déposé, poste au sas (source « Agent »), jeton effacé de la configuration, identité en 0600, agent non signalé comme ancien. Fait pour la v1.4.0 le 2026-12-28, sur Ubuntu 26.04. **Non éprouvés** : `install.sh` et `install.ps1` sur un poste réel, l'archive Windows, la reprise d'un agent installé sous l'ancien nom |
+| `cargo test`, sous Linux et sous Windows (sans réseau ni base, dans la CI) | Calendrier (aléa, délai croissant, 429, veille du poste) ; configuration (HTTPS seulement, jeton effacé, droits du fichier gardés, fichier écrit par PowerShell) ; identité en 0600 ou chiffrée par DPAPI, relue sous l'ancienne entropie, secret jamais affiché ; lecture d'os-release, des paquets, des services, de la table SMBIOS, des noms Windows ; contrat exact du rapport, sans champ d'utilisateur |
+| `tests/cycle.rs`, `tests/certificat.rs` | Contre un vrai serveur HTTPS sur la boucle locale : cycle complet (enrôlement, rapport, 401, 413, 400, 429, 302, réseau absent), sans jeton ni secret au journal ; certificat validé par l'autorité fournie, y compris à travers une autorité intermédiaire présentée par le serveur, jamais pour un autre nom, ni périmé, ni sans l'usage « authentification serveur » |
+| `scripts/essai-installation.sh` et `.ps1` (dans la CI, sur Ubuntu et Windows Server) | L'archive installée par son installateur : service démarré sous son compte, enrôlement et rapport reçus, jeton effacé, identité protégée, rapport au journal, arrêt propre ; puis reprise d'un agent installé sous l'ancien nom, sans réenrôlement |
+| Essai de version, à la main, contre les images publiées de Tafarina | Le cycle de l'archive Linux contre la vraie API, en HTTPS derrière une autorité interne à intermédiaire : enrôlement, rapport déposé, poste au sas (source « Agent »), jeton effacé de la configuration, identité en 0600, agent non signalé comme ancien. Fait le 2026-12-28 pour la v1.4.0 et le 2026-12-29 pour l'agent en Rust, qui a aussi remplacé un agent 1.4.0 en gardant son identité, sur Ubuntu 26.04. **Non éprouvés** : un poste Windows 10 ou 11, la relance du service après un échec |
 
 ## 9. Hors de cette version
 
-- macOS et ARM (ADR-0026 : Windows x64 et Linux x64 d'abord) ; paquets `.deb`, `.rpm` ou MSI.
+- macOS et ARM (ADR-0034 : Windows x64 et Linux x64 d'abord) ; paquets `.deb`, `.rpm` ou MSI.
 - Toute exposition hors du réseau de l'organisation (écartée par la décision du 2026-12-05).

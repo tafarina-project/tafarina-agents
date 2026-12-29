@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Installe l'agent d'inventaire Tafarina sous Windows x64 (CFG-63).
 .DESCRIPTION
@@ -88,9 +88,14 @@ $config | ConvertTo-Json | Set-Content -Encoding UTF8 -Path (Join-Path $data 'ag
 # Source du journal des événements (Application), créée ici : LocalService ne le peut pas.
 if (-not [Diagnostics.EventLog]::SourceExists('tafarina-agent')) { [Diagnostics.EventLog]::CreateEventSource('tafarina-agent', 'Application') }
 
-sc.exe create $name binPath= "`"$exe`" run" start= delayed-auto obj= 'NT AUTHORITY\LocalService' DisplayName= "Agent d'inventaire Tafarina" | Out-Null
-sc.exe description $name "Envoie l'inventaire du poste à Tafarina (aucune donnée d'utilisateur)." | Out-Null
+# New-Service et non « sc.exe create » : PowerShell 5.1 transmet mal les guillemets du chemin à un exécutable.
+$account = New-Object Management.Automation.PSCredential 'NT AUTHORITY\LocalService', (New-Object Security.SecureString)
+New-Service -Name $name -BinaryPathName "`"$exe`" run" -StartupType Automatic -Credential $account `
+  -DisplayName "Agent d'inventaire Tafarina" -Description "Envoie l'inventaire du poste à Tafarina (aucune donnée d'utilisateur)." | Out-Null
+sc.exe config $name start= delayed-auto | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Démarrage différé du service refusé (sc.exe : $LASTEXITCODE)." }
 sc.exe failure $name reset= 86400 actions= restart/60000/restart/60000/restart/300000 | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Reprise sur échec du service refusée (sc.exe : $LASTEXITCODE)." }
 Start-Service $name
 
 # L'ancienne installation est retirée une fois la nouvelle démarrée.

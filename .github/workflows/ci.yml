@@ -1,11 +1,12 @@
-# Agent d'inventaire (CFG-64, ADR-0026). Sur chaque pull request et sur main : les tests et la
-# construction des archives, sans rien publier. À la publication d'une release par le mainteneur :
+# Agent d'inventaire (CFG-64, ADR-0034). Sur chaque pull request et sur main : les tests sous Linux
+# et Windows, la construction des archives, puis leur installation sur chaque système contre une
+# Tafarina simulée, sans rien publier. À la publication d'une release par le mainteneur :
 # construit les archives de l'agent (Windows x64 avec install.ps1, Linux x64 avec install.sh,
 # l'unité systemd et la règle tmpfiles), leurs sommes SHA-256 et une attestation de provenance
 # (vérifiable par `gh attestation verify <archive> --repo tafarina-project/tafarina-agents`), puis les joint à la
 # release. Ni signature de code, ni mise à jour automatique : l'organisation signe si elle le
-# souhaite et déploie par ses outils. Sur une pull request qui touche l'agent, la même
-# construction, sans rien publier. Actions GitHub seulement, épinglées par SHA.
+# souhaite et déploie par ses outils.
+# Actions GitHub seulement, épinglées par SHA.
 name: Agent d'inventaire
 
 on:
@@ -25,15 +26,41 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    defaults:
+      run:
+        working-directory: agent
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 11.0.x
+      - name: Rust, à la version de agent/rust-toolchain.toml
+        working-directory: agent
+        run: rustup toolchain install
+      - name: Mise en forme
+        run: cargo fmt --check
+      - name: Analyse statique
+        run: cargo clippy --locked --all-targets -- -D warnings
       - name: Tests de l'agent
-        run: dotnet test tests/Tafarina.Agent.Tests
+        run: cargo test --locked
+
+  tests-windows:
+    name: Tests sous Windows
+    if: github.event_name != 'release'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust, à la version de agent/rust-toolchain.toml
+        working-directory: agent
+        run: rustup toolchain install
+      - name: Tests de l'agent
+        run: cargo test --locked
 
   construction:
     name: Construction des archives
@@ -45,11 +72,62 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 11.0.x
+      - name: Rust, à la version de agent/rust-toolchain.toml
+        working-directory: agent
+        run: rustup toolchain install
+      - name: Compilateurs C pour musl et Windows
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends musl-tools gcc-mingw-w64-x86-64
       - name: Archives et sommes
         run: bash scripts/publier-agent.sh 0.0.0-pr publication
+      - name: Tafarina simulée, pour les essais d'installation
+        working-directory: agent
+        run: |
+          cibles=(x86_64-unknown-linux-musl x86_64-pc-windows-gnu)
+          cargo build --locked --example serveur_essai "${cibles[@]/#/--target=}"
+          mv target/x86_64-unknown-linux-musl/debug/examples/serveur_essai \
+             target/x86_64-pc-windows-gnu/debug/examples/serveur_essai.exe ../publication/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: essai
+          path: publication/
+          retention-days: 3
+
+  installation-linux:
+    name: Installation sous Linux
+    needs: construction
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: essai
+          path: publication
+      - name: Installation neuve, puis reprise de l'ancien nom
+        run: |
+          chmod +x publication/serveur_essai
+          sudo scripts/essai-installation.sh publication/tafarina-agent-0.0.0-pr-linux-x64.tar.gz publication/serveur_essai
+
+  installation-windows:
+    name: Installation sous Windows
+    needs: construction
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: essai
+          path: publication
+      - name: Installation neuve, puis reprise de l'ancien nom
+        shell: powershell
+        run: .\scripts\essai-installation.ps1 -Archive publication\tafarina-agent-0.0.0-pr-win-x64.zip -Serveur (Resolve-Path publication\serveur_essai.exe)
 
   publication:
     name: Archives jointes à la release
@@ -64,9 +142,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 11.0.x
+      - name: Rust, à la version de agent/rust-toolchain.toml
+        working-directory: agent
+        run: rustup toolchain install
+      - name: Compilateurs C pour musl et Windows
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends musl-tools gcc-mingw-w64-x86-64
       - name: Archives et sommes
         env:
           TAG: ${{ github.event.release.tag_name }}
