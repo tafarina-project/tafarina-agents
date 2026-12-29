@@ -2,8 +2,18 @@
 
 > Les agents de [Tafarina](https://github.com/tafarina-project/tafarina), la plateforme ITIL libre. Ce dépôt porte l'agent d'inventaire ; le serveur qui reçoit ses rapports est dans le dépôt du produit.
 
-Service léger qui envoie l'inventaire d'un poste Windows x64 ou Linux x64 à Tafarina (sas de
+Service écrit en Rust qui envoie l'inventaire d'un poste Windows x64 ou Linux x64 à Tafarina (sas de
 staging), en HTTPS sortant, sur le réseau de l'organisation. Aucune donnée d'utilisateur.
+
+- **Discret** : sous Linux, 2,3 Mo de mémoire en attente et 8,4 Mo au plus haut d'un relevé, qui dure
+  environ 50 millisecondes.
+- **Autonome** : un seul fichier de 3,3 Mo, rien d'autre à installer. Sous Linux, il ne dépend pas de la
+  distribution.
+- **Fermé** : il appelle Tafarina et n'ouvre aucun port.
+
+La version 1.4.0 était en C#. [Pourquoi Rust, et les mesures des deux
+versions](https://github.com/tafarina-project/tafarina-agents/blob/main/docs/agent-d-inventaire.md#pourquoi-rust).
+
 Documentation complète (architecture, flux, données collectées, sécurité, dépannage) :
 https://github.com/tafarina-project/tafarina-agents/blob/main/docs/agent-d-inventaire.md
 
