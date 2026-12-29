@@ -172,17 +172,17 @@ sans rien envoyer : l'organisation vérifie elle-même ce qui part.
 **Prérequis** : un jeton d'enrôlement (Configuration › Découverte › Agents d'inventaire,
 gestionnaire du périmètre) et l'adresse HTTPS de Tafarina joignable depuis le poste.
 
-> **Disponibilité** : la première version publiée dans ce dépôt est la **v1.4.0** (2026-12-28), pour
-> Tafarina 1.4.0. Les archives de l'ancien nom (`saloha-agent`, 1.2.0 et 1.3.0) restent jointes aux
-> versions correspondantes du produit. Côté serveur, les routes `/api/agent/…` existent depuis la
-> v1.2.0 : une installation plus ancienne se met à jour d'abord.
+> **Disponibilité** : la **v1.4.1** est la première version en Rust, pour Tafarina 1.4.0. Elle remplace la
+> v1.4.0 (2026-12-28), dont l'installateur Windows ne crée pas le service. Les archives de l'ancien nom
+> (`saloha-agent`, 1.2.0 et 1.3.0) restent jointes aux versions correspondantes du produit. Côté serveur,
+> les routes `/api/agent/…` existent depuis la v1.2.0 : une installation plus ancienne se met à jour d'abord.
 
 **Télécharger et vérifier** ([CFG-64](https://github.com/tafarina-project/tafarina/blob/main/docs/reference/processus/gestion-de-la-configuration.md#5-règles-de-gestion)) :
 chaque [version](https://github.com/tafarina-project/tafarina-agents/releases) de ce dépôt porte
 `tafarina-agent-<version>-linux-x64.tar.gz` (binaire, `install.sh`, unité systemd, règle
 tmpfiles), `tafarina-agent-<version>-win-x64.zip` (`tafarina-agent.exe`, `install.ps1`), chacun
-avec la licence et un README, et `SHA256SUMS`. Prendre la version de l'agent égale à celle de
-Tafarina : la console signale un agent plus ancien (CFG-62).
+avec la licence et un README, et `SHA256SUMS`. Prendre la dernière version de l'agent, égale
+ou supérieure à celle de Tafarina : la console signale un agent plus ancien (CFG-62).
 
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
