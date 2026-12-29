@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Net.Security;
 using System.Security.Authentication;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 
@@ -51,7 +52,8 @@ public sealed class AgentApi(HttpClient http)
     }
 
     /// <summary>
-    /// Valide par le système, sinon par la seule autorité fournie ; jamais un nom qui ne correspond pas.
+    /// Valide par le système, sinon par la seule autorité fournie ; jamais un nom qui ne correspond pas, ni un
+    /// certificat sans l'usage « authentification serveur » (ce que le système exige aussi).
     /// Les certificats que le serveur présente avec le sien (autorités intermédiaires) servent à relier
     /// le sien à l'autorité fournie ; ils ne donnent aucune confiance par eux-mêmes.
     /// </summary>
@@ -66,6 +68,8 @@ public sealed class AgentApi(HttpClient http)
         chain.ChainPolicy.CustomTrustStore.AddRange(authorities);
         foreach (var intermediate in presented ?? []) chain.ChainPolicy.ExtraStore.Add(intermediate);
         chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        // Comme la validation du système : un certificat émis par l'autorité pour un autre usage ne vaut pas serveur.
+        chain.ChainPolicy.ApplicationPolicy.Add(new Oid("1.3.6.1.5.5.7.3.1"));
         return chain.Build(certificate);
     }
 

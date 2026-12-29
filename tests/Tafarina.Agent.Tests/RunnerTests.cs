@@ -222,6 +222,47 @@ public sealed class RunnerTests : IDisposable
         Assert.False(AgentApi.TrustedBy(trusted, server, SslPolicyErrors.RemoteCertificateNameMismatch | SslPolicyErrors.RemoteCertificateChainErrors, [intermediatePublic]));
     }
 
+    [Fact]
+    public void CFG_63_l_autorite_fournie_n_accepte_qu_un_certificat_d_authentification_serveur()
+    {
+        // La validation du système exige l'usage étendu « authentification serveur » ; la chaîne refaite sur
+        // l'autorité fournie l'exige aussi, sinon un certificat client émis au même nom par cette autorité passerait.
+        static CertificateRequest Authority(string name, RSA key, int pathLength)
+        {
+            var request = new CertificateRequest(name, key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, true, pathLength, true));
+            request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign | X509KeyUsageFlags.CrlSign, true));
+            return request;
+        }
+        var from = DateTimeOffset.UtcNow.AddDays(-1);
+        var serverAuth = new Oid("1.3.6.1.5.5.7.3.1");
+        var clientAuth = new Oid("1.3.6.1.5.5.7.3.2");
+        X509Certificate2 Leaf(X509Certificate2 issuer, Oid usage, byte serial)
+        {
+            using var key = RSA.Create(2048);
+            var request = new CertificateRequest("CN=tafarina.exemple.org", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([usage], false));
+            return request.Create(issuer, from, DateTimeOffset.UtcNow.AddMonths(6), [serial]);
+        }
+        using var rootKey = RSA.Create(2048);
+        using var root = Authority("CN=Racine de l'organisation", rootKey, 1).CreateSelfSigned(from, DateTimeOffset.UtcNow.AddYears(2));
+        using var intermediateKey = RSA.Create(2048);
+        using var intermediatePublic = Authority("CN=Autorité intermédiaire", intermediateKey, 0).Create(root, from, DateTimeOffset.UtcNow.AddYears(1), [5, 6, 7, 8]);
+        using var intermediate = intermediatePublic.CopyWithPrivateKey(intermediateKey);
+        var trusted = new X509Certificate2Collection(root);
+        const SslPolicyErrors chainErrors = SslPolicyErrors.RemoteCertificateChainErrors;
+
+        using var direct = Leaf(root, serverAuth, 1);
+        using var directClient = Leaf(root, clientAuth, 2);
+        Assert.True(AgentApi.TrustedBy(trusted, direct, chainErrors));
+        Assert.False(AgentApi.TrustedBy(trusted, directClient, chainErrors));
+
+        using var throughIntermediate = Leaf(intermediate, serverAuth, 3);
+        using var throughIntermediateClient = Leaf(intermediate, clientAuth, 4);
+        Assert.True(AgentApi.TrustedBy(trusted, throughIntermediate, chainErrors, [intermediatePublic]));
+        Assert.False(AgentApi.TrustedBy(trusted, throughIntermediateClient, chainErrors, [intermediatePublic]));
+    }
+
     /// <summary>API simulée : réponses par route, requêtes gardées (chemin, en-tête, corps).</summary>
     private sealed class FakeApi : HttpMessageHandler
     {
